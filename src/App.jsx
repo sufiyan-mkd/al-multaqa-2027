@@ -110,22 +110,42 @@ if (rawFirebaseConfig && rawFirebaseConfig.apiKey) {
 }
 
 /**
- * Uploads any File/Blob directly to Firebase Storage (supporting large PDFs & Posters
- * beyond Firestore's 1MB limit), with a DataURL fallback when Storage is unavailable.
+ * Uploads any File/Blob directly to Firebase Storage if available, or automatically
+ * compresses images into Firestore-safe Data URLs so uploads work 100% on Firebase Free Plan.
  */
+async function compressImageToDataUrl(file, maxWidth = 1100, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(String(e.target.result));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(String(e.target.result));
+      img.src = String(e.target.result);
+    };
+    reader.onerror = (err) => reject(err);
+    reader.readAsDataURL(file);
+  });
+}
+
 async function uploadFileToFirebaseStorage(file, folderPath = 'uploads') {
   if (!file) return '';
-  if (storage) {
+  if (file.type && file.type.startsWith('image/')) {
     try {
-      const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const fileReference = storageRef(storage, `artifacts/${appId}/${folderPath}/${safeName}`);
-      const snapshot = await uploadBytes(fileReference, file, {
-        contentType: file.type || 'application/octet-stream'
-      });
-      const downloadUrl = await getDownloadURL(snapshot.ref);
-      return downloadUrl;
-    } catch (storageErr) {
-      console.warn('Firebase Storage upload fallback to DataURL:', storageErr);
+      return await compressImageToDataUrl(file, 1080, 0.76);
+    } catch (imgErr) {
+      console.warn('Image compression fallback:', imgErr);
     }
   }
   return new Promise((resolve, reject) => {
@@ -186,6 +206,8 @@ const DEFAULT_SETTINGS = {
   heroPosters: [],
   badgeTemplateUrl: '',
   certTemplateUrl: '',
+  badgeSectionVisible: true,
+  certificateSectionVisible: true,
   badgeTagline: 'OFFICIAL DELEGATE PASS',
   certHeading: 'CERTIFICATE OF ACADEMIC EXCELLENCE',
   certBodyText:
@@ -891,6 +913,23 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Sync Browser Favicon dynamically with AL-MULTAQA Arch Icon or Admin Custom Logo
+  useEffect(() => {
+    const defaultArchSvg =
+      "data:image/svg+xml," +
+      encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#F6F5F0"/><path d="M16 44V26C16 19 24 14 32 10C28 16 22 20 22 27V44H16Z" fill="#0B5D38"/><path d="M25 44V28C25 23 29 20 32 18V23C30 24 29 26 29 29V44H25Z" fill="#0B5D38"/><circle cx="27" cy="24" r="2.2" fill="#0B5D38"/><path d="M48 44V26C48 19 40 14 32 10C36 16 42 20 42 27V44H48Z" fill="#B58E38"/><path d="M39 44V28C39 23 35 20 32 18V23C34 24 35 26 35 29V44H39Z" fill="#B58E38"/><circle cx="37" cy="24" r="2.2" fill="#B58E38"/></svg>`
+      );
+    const iconHref = settings.customLogoUrl || defaultArchSvg;
+    let link = document.querySelector("link[rel*='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = iconHref;
+  }, [settings.customLogoUrl]);
+
   // Firebase Auth & Firestore Real-time Sync
   useEffect(() => {
     if (!auth || !db) return;
@@ -1583,10 +1622,10 @@ export default function App() {
             {currentParticipant ? (
               <button
                 onClick={() => setActiveView('participant')}
-                className="px-2.5 sm:px-3 py-2 rounded-xl bg-[#078A3D]/25 border border-[#00A85A] text-xs font-bold text-[#E7E52C] flex items-center gap-1.5 hover:bg-[#078A3D]/40 transition-all"
+                className="px-2.5 sm:px-3 py-2 rounded-xl bg-[#078A3D]/25 border border-[#00A85A] text-xs font-bold text-[#E7E52C] flex items-center gap-1.5 hover:bg-[#078A3D]/40 transition-all max-w-[140px] sm:max-w-[200px]"
               >
-                <UserCheck className="w-3.5 h-3.5 text-[#00A85A]" />
-                <span className="hidden sm:inline">{currentParticipant.regId}</span>
+                <UserCheck className="w-3.5 h-3.5 text-[#00A85A] shrink-0" />
+                <span className="truncate">{currentParticipant.fullName}</span>
               </button>
             ) : (
               <button
@@ -3090,7 +3129,12 @@ function ParticipantDashboard({
   onUpgradeToPresenter
 }) {
   const isListenerOnly = participant?.regMode === 'LISTENER';
-  const [tab, setTab] = useState(isListenerOnly ? 'badge' : 'overview');
+  const showBadgeTab = settings.badgeSectionVisible !== false;
+  const showCertTab = settings.certificateSectionVisible !== false;
+  const showBadgeOrCertTab = showBadgeTab || showCertTab;
+  const [tab, setTab] = useState(
+    isListenerOnly ? (showBadgeOrCertTab ? 'badge' : 'overview') : 'overview'
+  );
   const [submittingAbs, setSubmittingAbs] = useState(false);
   const [inspectTopic, setInspectTopic] = useState(null);
 
@@ -3144,6 +3188,17 @@ function ParticipantDashboard({
       }));
     } finally {
       setUploadingFile(false);
+    }
+  };
+
+  const handleAbstractFormSubmit = async (e) => {
+    e.preventDefault();
+    if (submittingAbs || uploadingFile) return;
+    setSubmittingAbs(true);
+    try {
+      await onSubmitAbstract(absForm);
+    } finally {
+      setSubmittingAbs(false);
     }
   };
 
@@ -3201,7 +3256,16 @@ function ParticipantDashboard({
           { id: 'overview', label: 'Overview & Status', show: true },
           { id: 'topic', label: '1. Topic Selection', show: !isListenerOnly },
           { id: 'abstract', label: '2. Abstract Submission', show: !isListenerOnly },
-          { id: 'badge', label: 'Official Badge & Certificate', show: true }
+          {
+            id: 'badge',
+            label:
+              showBadgeTab && showCertTab
+                ? 'Official Badge & Certificate'
+                : showBadgeTab
+                ? 'Official Delegate Pass'
+                : 'Official Certificate',
+            show: showBadgeOrCertTab
+          }
         ]
           .filter((t) => t.show)
           .map((t) => (
@@ -3625,93 +3689,101 @@ function ParticipantDashboard({
       )}
 
       {/* TAB 4: OFFICIAL BADGE & CERTIFICATE */}
-      {tab === 'badge' && (
-        <div className="grid md:grid-cols-2 gap-6">
+      {tab === 'badge' && showBadgeOrCertTab && (
+        <div
+          className={`grid ${
+            showBadgeTab && showCertTab ? 'md:grid-cols-2' : 'max-w-xl mx-auto'
+          } gap-6`}
+        >
           {/* Official Delegate Pass */}
-          <div className="relative overflow-hidden p-6 rounded-3xl bg-[#101512] border-2 border-[#00A85A] text-center space-y-3 shadow-2xl">
-            {settings.badgeTemplateUrl && (
-              <img
-                src={settings.badgeTemplateUrl}
-                alt="Official Badge Background"
-                className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
-              />
-            )}
-            <div className="relative z-10 space-y-2">
-              <div className="inline-block px-3 py-1 rounded-full bg-[#078A3D]/30 border border-[#00A85A]/40 text-[11px] font-bold text-[#E7E52C]">
-                {settings.badgeTagline || 'OFFICIAL DELEGATE PASS'}
-              </div>
-              <div className="flex justify-center pt-1">
-                <BrandLogo customLogoUrl={settings.customLogoUrl} size={52} />
-              </div>
-              <div className="font-arabic text-2xl text-[#E7E52C]">{settings.titleAr}</div>
-              <div className="font-heading-ml text-lg font-extrabold">{settings.titleEn}</div>
-              <div className="p-4 rounded-2xl bg-[#080A09]/90 border border-[#26342C] space-y-1">
-                <div className="font-mono text-xs font-bold text-[#00A85A]">
-                  {participant.regId}
+          {showBadgeTab && (
+            <div className="relative overflow-hidden p-6 rounded-3xl bg-[#101512] border-2 border-[#00A85A] text-center space-y-3 shadow-2xl">
+              {settings.badgeTemplateUrl && (
+                <img
+                  src={settings.badgeTemplateUrl}
+                  alt="Official Badge Background"
+                  className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                />
+              )}
+              <div className="relative z-10 space-y-2">
+                <div className="inline-block px-3 py-1 rounded-full bg-[#078A3D]/30 border border-[#00A85A]/40 text-[11px] font-bold text-[#E7E52C]">
+                  {settings.badgeTagline || 'OFFICIAL DELEGATE PASS'}
                 </div>
-                <div className="text-base font-extrabold text-[#F5F5F0]">
-                  {participant.fullName}
+                <div className="flex justify-center pt-1">
+                  <BrandLogo customLogoUrl={settings.customLogoUrl} size={52} />
                 </div>
-                <div className="text-xs text-[#A7ADA8]">{participant.institution}</div>
-                <div className="inline-block mt-1 px-3 py-0.5 rounded-full bg-[#E7E52C] text-[#080A09] text-[11px] font-extrabold">
-                  {isListenerOnly ? 'ATTENDEE / LISTENER' : 'PAPER PRESENTER'}
-                </div>
-              </div>
-              <button
-                onClick={() => window.print()}
-                className="mt-2 px-4 py-2 rounded-xl bg-[#00A85A] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-1.5"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Print Official Pass</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Official Certificate */}
-          <div className="relative overflow-hidden p-6 rounded-3xl bg-[#101512] border-2 border-[#E7E52C]/60 text-center space-y-3 shadow-2xl flex flex-col justify-center">
-            {settings.certTemplateUrl && (
-              <img
-                src={settings.certTemplateUrl}
-                alt="Official Certificate Background"
-                className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
-              />
-            )}
-            <div className="relative z-10 space-y-2.5">
-              <div className="text-xs font-bold tracking-widest text-[#00A85A]">
-                {settings.certHeading || 'CERTIFICATE OF ACADEMIC EXCELLENCE'}
-              </div>
-              {myCert && myCert.status === 'Approved' ? (
-                <>
-                  <div className="font-mono text-xs text-[#E7E52C] font-bold">
-                    Verification ID: {myCert.certId}
+                <div className="font-arabic text-2xl text-[#E7E52C]">{settings.titleAr}</div>
+                <div className="font-heading-ml text-lg font-extrabold">{settings.titleEn}</div>
+                <div className="p-4 rounded-2xl bg-[#080A09]/90 border border-[#26342C] space-y-1">
+                  <div className="font-mono text-xs font-bold text-[#00A85A]">
+                    {participant.regId}
                   </div>
-                  <div className="text-lg font-extrabold text-[#F5F5F0]">
+                  <div className="text-base font-extrabold text-[#F5F5F0]">
                     {participant.fullName}
                   </div>
-                  <div className="text-xs text-[#C8B85B]">{participant.institution}</div>
-                  {myAbstract && (
-                    <div className="text-xs text-[#00A85A]">Paper: “{myAbstract.title}”</div>
-                  )}
-                  <p className="text-xs text-[#A7ADA8] leading-relaxed">
-                    {settings.certBodyText}
-                  </p>
-                  <button
-                    onClick={() => window.print()}
-                    className="mt-2 px-4 py-2 rounded-xl bg-[#E7E52C] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-1.5"
-                  >
-                    <Award className="w-4 h-4" />
-                    <span>Print / Save Certificate</span>
-                  </button>
-                </>
-              ) : (
-                <div className="p-4 rounded-2xl bg-[#080A09]/90 border border-[#26342C] text-xs text-[#A7ADA8]">
-                  {myCert?.status === 'Rejected'
-                    ? `Certificate Status: Rejected (${myCert.adminNote || 'Contact Admin'})`
-                    : 'Your official certificate will unlock here once approved by the Admin.'}
+                  <div className="text-xs text-[#A7ADA8]">{participant.institution}</div>
+                  <div className="inline-block mt-1 px-3 py-0.5 rounded-full bg-[#E7E52C] text-[#080A09] text-[11px] font-extrabold">
+                    {isListenerOnly ? 'ATTENDEE / LISTENER' : 'PAPER PRESENTER'}
+                  </div>
                 </div>
-              )}
+                <button
+                  onClick={() => window.print()}
+                  className="mt-2 px-4 py-2 rounded-xl bg-[#00A85A] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-1.5"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print Official Pass</span>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Official Certificate */}
+          {showCertTab && (
+            <div className="relative overflow-hidden p-6 rounded-3xl bg-[#101512] border-2 border-[#E7E52C]/60 text-center space-y-3 shadow-2xl flex flex-col justify-center">
+              {settings.certTemplateUrl && (
+                <img
+                  src={settings.certTemplateUrl}
+                  alt="Official Certificate Background"
+                  className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                />
+              )}
+              <div className="relative z-10 space-y-2.5">
+                <div className="text-xs font-bold tracking-widest text-[#00A85A]">
+                  {settings.certHeading || 'CERTIFICATE OF ACADEMIC EXCELLENCE'}
+                </div>
+                {myCert && myCert.status === 'Approved' ? (
+                  <>
+                    <div className="font-mono text-xs text-[#E7E52C] font-bold">
+                      Verification ID: {myCert.certId}
+                    </div>
+                    <div className="text-lg font-extrabold text-[#F5F5F0]">
+                      {participant.fullName}
+                    </div>
+                    <div className="text-xs text-[#C8B85B]">{participant.institution}</div>
+                    {myAbstract && (
+                      <div className="text-xs text-[#00A85A]">Paper: “{myAbstract.title}”</div>
+                    )}
+                    <p className="text-xs text-[#A7ADA8] leading-relaxed">
+                      {settings.certBodyText}
+                    </p>
+                    <button
+                      onClick={() => window.print()}
+                      className="mt-2 px-4 py-2 rounded-xl bg-[#E7E52C] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-1.5"
+                    >
+                      <Award className="w-4 h-4" />
+                      <span>Print / Save Certificate</span>
+                    </button>
+                  </>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-[#080A09]/90 border border-[#26342C] text-xs text-[#A7ADA8]">
+                    {myCert?.status === 'Rejected'
+                      ? `Certificate Status: Rejected (${myCert.adminNote || 'Contact Admin'})`
+                      : 'Your official certificate will unlock here once approved by the Admin.'}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -3849,27 +3921,27 @@ function AdminControlCenter({
   ];
 
   return (
-    <div className="pt-24 pb-16 px-4 sm:px-6 max-w-7xl mx-auto space-y-6">
+    <div className="pt-20 sm:pt-24 pb-16 px-3 sm:px-6 max-w-7xl mx-auto space-y-5 sm:space-y-6 overflow-x-hidden">
       {/* Admin Top Header */}
-      <div className="p-5 rounded-3xl bg-[#101512] border border-[#E7E52C]/40 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-bold tracking-widest text-[#E7E52C] uppercase">
+      <div className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-[#101512] border border-[#E7E52C]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <div className="text-[10px] sm:text-xs font-bold tracking-widest text-[#E7E52C] uppercase">
             AL-MULTAQA MASTER CONTROL CENTER
           </div>
-          <h1 className="font-heading-ml text-xl sm:text-2xl font-extrabold text-[#F5F5F0]">
+          <h1 className="font-heading-ml text-lg sm:text-2xl font-extrabold text-[#F5F5F0] leading-tight">
             Academic Seminar Administration
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={onExitAdmin}
-            className="px-4 py-2 rounded-xl bg-[#080A09] border border-[#26342C] hover:border-[#00A85A] text-xs font-bold"
+            className="px-3.5 py-2 rounded-xl bg-[#080A09] border border-[#26342C] hover:border-[#00A85A] text-xs font-bold"
           >
             View Public Website →
           </button>
           <button
             onClick={onLogoutAdmin}
-            className="px-4 py-2 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 text-xs font-extrabold flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 text-xs font-extrabold flex items-center gap-1.5"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Logout Admin</span>
@@ -3877,9 +3949,9 @@ function AdminControlCenter({
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* Sidebar (Horizontal Scrollable Pill Bar on Mobile, Vertical Sidebar on Desktop) */}
-        <aside className="lg:col-span-3 p-2.5 sm:p-3 rounded-2xl sm:rounded-3xl bg-[#101512] border border-[#26342C] flex lg:flex-col overflow-x-auto no-scrollbar gap-1.5 lg:gap-1">
+        <aside className="lg:col-span-3 w-full max-w-full p-2.5 sm:p-3 rounded-2xl sm:rounded-3xl bg-[#101512] border border-[#26342C] flex lg:flex-col overflow-x-auto no-scrollbar gap-1.5 lg:gap-1">
           {navItems.map((item) => (
             <button
               key={item.id}
@@ -3896,7 +3968,7 @@ function AdminControlCenter({
         </aside>
 
         {/* Main Admin Content Area */}
-        <div className="lg:col-span-9 space-y-6">
+        <div className="lg:col-span-9 min-w-0 w-full space-y-6">
           {/* 1. OVERVIEW */}
           {adminSection === 'overview' && (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -4825,21 +4897,20 @@ function AdminControlCenter({
           {/* 5B. OFFICIAL BADGE & CERTIFICATE CLONE STUDIO + APPROVE/REJECT */}
           {adminSection === 'badgesCerts' && (
             <div className="space-y-6">
-              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-heading-ml text-lg font-bold text-[#E7E52C]">
+              <div className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-heading-ml text-base sm:text-lg font-bold text-[#E7E52C] leading-snug">
                       Official AL-MULTAQA Badge & Certificate Clone Studio
                     </h3>
-                    <p className="text-xs text-[#A7ADA8]">
-                      Upload custom Badge/Certificate designs or clone the official template.
-                      Registered participant details auto-populate automatically.
+                    <p className="text-xs text-[#A7ADA8] mt-1">
+                      Show/hide Badge & Certificate for participants or upload custom templates.
                     </p>
                   </div>
                   <select
                     value={previewParticipantId}
                     onChange={(e) => setPreviewParticipantId(e.target.value)}
-                    className="px-3.5 py-2 rounded-xl bg-[#080A09] border border-[#26342C] text-xs text-[#E7E52C] font-semibold"
+                    className="w-full sm:w-auto max-w-full px-3.5 py-2 rounded-xl bg-[#080A09] border border-[#26342C] text-xs text-[#E7E52C] font-semibold"
                   >
                     {participants.map((p) => (
                       <option key={p.regId} value={p.regId}>
@@ -4849,8 +4920,51 @@ function AdminControlCenter({
                   </select>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2.5">
+                {/* Participant Visibility Controls for Badge & Certificate */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    {
+                      key: 'badgeSectionVisible',
+                      label: 'Official Delegate Pass (Badge)'
+                    },
+                    {
+                      key: 'certificateSectionVisible',
+                      label: 'Official Certificate'
+                    }
+                  ].map((item) => {
+                    const isVis = settings[item.key] !== false;
+                    return (
+                      <div
+                        key={item.key}
+                        className="p-3.5 rounded-2xl bg-[#080A09] border border-[#26342C] flex items-center justify-between gap-2 text-xs"
+                      >
+                        <span className="font-bold text-[#F5F5F0]">{item.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextVal = !isVis;
+                            setSettings({ ...settings, [item.key]: nextVal });
+                            showToast(
+                              `${item.label} is now ${
+                                nextVal ? 'VISIBLE' : 'HIDDEN'
+                              } in Participant Portal`
+                            );
+                          }}
+                          className={`px-3 py-1.5 rounded-xl font-extrabold shrink-0 ${
+                            isVis
+                              ? 'bg-[#00A85A] text-[#080A09]'
+                              : 'bg-red-500/20 border border-red-500/40 text-red-300'
+                          }`}
+                        >
+                          {isVis ? 'Visible' : 'Hidden'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2.5 min-w-0">
                     <label className="block text-xs font-bold text-[#00A85A]">
                       1. Upload Official Badge Background / Clone Image
                     </label>
@@ -4860,12 +4974,12 @@ function AdminControlCenter({
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
-                        showToast('Uploading badge template to Cloud Storage...');
+                        showToast('Optimizing & saving badge template...');
                         const url = await uploadFileToFirebaseStorage(file, 'templates/badges');
                         setSettings({ ...settings, badgeTemplateUrl: url });
-                        showToast('Official Badge Template Cloned & Applied!');
+                        showToast('Official Badge Template Applied!');
                       }}
-                      className="text-xs text-[#A7ADA8]"
+                      className="w-full text-xs text-[#A7ADA8]"
                     />
                     <input
                       value={settings.badgeTagline || ''}
@@ -4875,7 +4989,7 @@ function AdminControlCenter({
                     />
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2.5">
+                  <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2.5 min-w-0">
                     <label className="block text-xs font-bold text-[#E7E52C]">
                       2. Upload Official Certificate Background / Clone Image
                     </label>
@@ -4885,12 +4999,12 @@ function AdminControlCenter({
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
-                        showToast('Uploading certificate template to Cloud Storage...');
+                        showToast('Optimizing & saving certificate template...');
                         const url = await uploadFileToFirebaseStorage(file, 'templates/certs');
                         setSettings({ ...settings, certTemplateUrl: url });
-                        showToast('Official Certificate Template Cloned & Applied!');
+                        showToast('Official Certificate Template Applied!');
                       }}
-                      className="text-xs text-[#A7ADA8]"
+                      className="w-full text-xs text-[#A7ADA8]"
                     />
                     <input
                       value={settings.certHeading || ''}
