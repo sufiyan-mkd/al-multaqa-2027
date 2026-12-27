@@ -236,976 +236,6 @@ const DEFAULT_SETTINGS = {
   certificateSectionVisible: true,
   presentersSectionVisible: true,
   featuredPresenters: [],
-  badgeTagline: 'OFFICIAL DELEGATE PASS',
-  certHeading: 'CERTIFICATE OF ACADEMIC EXCELLENCE',
-  certBodyText:
-    'This is to certify that the above scholar has actively participated and presented a peer-reviewed research paper at AL-MULTAQA 2027 Academic Seminar.',
-  aboutEyebrowEn: 'ABOUT THE SEMINAR',
-  aboutEyebrowMl: 'സെമിനാർ ആമുഖം',
-  aboutEyebrowAr: 'عن الندوة',
-  aboutTitleEn: 'A Premier Forum for Scholarly Inquiry & Dialogue',
-  aboutTitleMl: 'വൈജ്ഞാനിക ഗവേഷണങ്ങളുടെ സംഗമവേദി',
-  aboutTitleAr: 'منتدى متميز للبحث العلمي والحوار الأكاديمي',
-  aboutSubtitleEn:
-    'Structured academic workflow supporting both Paper Presenters and Seminar Attendees.',
-  aboutSubtitleMl:
-    'രജിസ്ട്രേഷൻ, വിഷയം തിരഞ്ഞെടുക്കൽ, അബ്സ്ട്രാക്ട് സമർപ്പണം എന്നിവ ലളിതവും സുതാര്യവുമായ ഘട്ടങ്ങളിലൂടെ.',
-  aboutSubtitleAr: 'مسار أكاديمي منظم يدعم مقدمي الأوراق البحثية والحضور.',
-  contactEmail: 'seminar@kmictheyyottuchira.edu.in',
-  contactPhone: '+91 98470 12345',
-  contactAddress: 'KMIC Campus, Theyyottuchira, Malappuram, Kerala - 676503',
-  footerDescriptionEn:
-    'Hosted by Kammusoofi Memorial Islamic Complex Theyyottuchira — Advancing academic research and scholarly dialogue.',
-  footerDescriptionMl:
-    'കമ്മുസൂഫി മെമ്മോറിയൽ ഇസ്‌ലാമിക് കോംപ്ലക്സ് തെയ്യോട്ടുചിറ — വൈജ്ഞാനിക ഗവേഷണങ്ങളുടെ സംഗമവേദി.',
-  footerCopyright: '© 2027 AL-MULTAQA • Kammusoofi Memorial Islamic Complex Theyyottuchira. All Rights Reserved.',
-  adminPasscode: 'MULTAQA2027',
-  navHomeVisible: true,
-  navAboutVisible: true,
-  navTopicsVisible: true,
-  navDatesVisible: true,
-  navRegisterVisible: true,
-  navVerifyCertVisible: true,
-  navLangVisible: true,
-  navAdminVisible: true
-};
-
-const DEFAULT_TOPICS = [
-  {
-    id: 'TOP-01',
-    code: 'TRACK 01',
-    titleEn: 'Islamic Epistemology & Modern Social Sciences',
-    titleMl: 'ഇസ്‌ലാമിക ജ്ഞാനശാസ്ത്രവും ആധുനിക സാമൂഹിക ശാസ്ത്രങ്ങളും',
-    titleAr: 'نظرية المعرفة الإسلامية والعلوم الاجتماعية الحديثة',
-    descEn: 'Examining classical epistemic frameworks in dialogue with contemporary sociology and humanities.',
-    descMl: 'സമകാലിക സാമൂഹിക ശാസ്ത്രങ്ങളുമായി ക്ലാസിക്കൽ ജ്ഞാനശാസ്ത്ര ചട്ടക്കൂടുകളെ സംവദിക്കുന്ന പഠനങ്ങൾ.',
-    descAr: 'دراسة الأطر المعرفية الكلاسيكية في حوار مع علم الاجتماع المعاصر.',
-    guidelinesEn: 'Cite primary classical texts alongside peer-reviewed contemporary sociological literature.',
-    guidelinesMl: 'പ്രാഥമിക ക്ലാസിക്കൽ ഗ്രന്ഥങ്ങളും സമകാലിക ഗവേഷണ പ്രബന്ധങ്ങളും റഫറൻസായി നൽകുക.',
-    guidelinesAr: 'الاستشهاد بالنصوص الكلاسيكية الأساسية إلى جانب الأدبيات المعاصرة.',
-    maxSubmissions: 1,
-    deadline: '2027-01-10T23:59',
-    published: true
-  },
-  {
-    id: 'TOP-02',
-    code: 'TRACK 02',
-    titleEn: 'Maqasid al-Shariah & Sustainable Economic Ethics',
-    titleMl: 'മഖാസിദുശ്ശരീഅയും സുസ്ഥിര സാമ്പത്തിക ധാർമ്മികതയും',
-    titleAr: 'مقاصد الشريعة وأخلاقيات الاقتصاد المستدام',
-    descEn: 'Analyzing ethical finance, social welfare instruments, and sustainability through Maqasid.',
-    descMl: 'ധാർമ്മിക സാമ്പത്തിക ശാസ്ത്രം, സാമൂഹിക ക്ഷേമ സംവിധാനങ്ങൾ എന്നിവ മഖാസിദിന്റെ വെളിച്ചത്തിൽ വിശകലനം ചെയ്യുന്നു.',
-    descAr: 'تحليل التمويل الأخلاقي والرفاه الاجتماعي من منظور مقاصد الشريعة.',
-    guidelinesEn: 'Include empirical case studies or comparative policy models.',
-    guidelinesMl: 'അനുഭവവേദ്യമായ കേസ് സ്റ്റഡികളോ താരതമ്യ പഠനങ്ങളോ ഉൾപ്പെടുത്തുക.',
-    guidelinesAr: 'تضمين دراسات حالة تجريبية أو نماذج مقارنة.',
-    maxSubmissions: 1,
-    deadline: '2027-01-10T23:59',
-    published: true
-  },
-  {
-    id: 'TOP-03',
-    code: 'TRACK 03',
-    titleEn: 'Digital Humanities, AI Ethics & Manuscript Heritage',
-    titleMl: 'ഡിജിറ്റൽ ഹ്യുമാനിറ്റീസ്, എ.ഐ ധാർമ്മികത, കൈയെഴുത്തുപ്രതി പൈതൃകം',
-    titleAr: 'الإنسانيات الرقمية وأخلاقيات الذكاء الاصطناعي وتراث المخطوطات',
-    descEn: 'Preserving Islamic manuscript archives and formulating ethical frameworks for Artificial Intelligence.',
-    descMl: 'ഇസ്‌ലാമിക കൈയെഴുത്തുപ്രതി ശേഖരങ്ങളുടെ ഡിജിറ്റൽ സംരക്ഷണവും നിർമ്മിത ബുദ്ധിയുടെ ധാർമ്മിക മാനങ്ങളും.',
-    descAr: 'حفظ أرشيف المخطوطات الإسلامية وصياغة أطر أخلاقية للذكاء الاصطناعي.',
-    guidelinesEn: 'Demonstrate technical or philosophical engagement with digital tools.',
-    guidelinesMl: 'ഡിജിറ്റൽ ഉപകരണങ്ങളുടെ സാങ്കേതികമോ ദാർശനികമോ ആയ വിശകലനം ഉൾപ്പെടുത്തുക.',
-    guidelinesAr: 'إظهار التفاعل التقني أو الفلسفي مع الأدوات الرقمية.',
-    maxSubmissions: 1,
-    deadline: '2027-01-10T23:59',
-    published: true
-  },
-  {
-    id: 'TOP-04',
-    code: 'TRACK 04',
-    titleEn: 'Malabar Islamic Scholarship & Historical Literary Traditions',
-    titleMl: 'മലബാർ ഇസ്‌ലാമിക വൈജ്ഞാനിക പാരമ്പര്യവും ചരിത്ര സാഹിത്യ കൃതികളും',
-    titleAr: 'التراث العلمي الإسلامي في مليبار والتقاليد الأدبية التاريخية',
-    descEn: 'Exploring Ponnani, Theyyottuchira, and wider Malabar scholarly networks and Arabic-Malayalam literature.',
-    descMl: 'പൊന്നാനി, തെയ്യോട്ടുചിറ തുടങ്ങി മലബാറിലെ വൈജ്ഞാനിക കേന്ദ്രങ്ങളെയും അറബി-മലയാള സാഹിത്യത്തെയും കുറിച്ചുള്ള ഗവേഷണം.',
-    descAr: 'استكشاف الشبكات العلمية في مليبار والأدب العربي المليباري.',
-    guidelinesEn: 'Primary archival references or regional manuscript citations are strongly encouraged.',
-    guidelinesMl: 'പ്രാദേശിക കൈയെഴുത്തുപ്രതികളോ ചരിത്ര രേഖകളോ അവലംബമായി ഉപയോഗിക്കുക.',
-    guidelinesAr: 'يُشجع بشدة على الاستشهاد بالمخطوطات الإقليمية والمراجع الأرشيفية.',
-    maxSubmissions: 1,
-    deadline: '2027-01-10T23:59',
-    published: true
-  }
-];
-
-const DEFAULT_SPEAKERS = [
-  {
-    id: 'SPK-1',
-    nameEn: 'Dr. Sayyid Ibrahimul Khaleel Al-Bukhari',
-    nameMl: 'ഡോ. സയ്യിദ് ഇബ്രാഹീമുൽ ഖലീൽ അൽ ബുഖാരി',
-    nameAr: 'د. السيد إبراهيم الخليل البخاري',
-    roleEn: 'Keynote Speaker • Chancellor & Islamic Scholar',
-    roleMl: 'മുഖ്യപ്രഭാഷകൻ • ചാൻസലർ & ഇസ്‌ലാമിക പണ്ഡിതൻ',
-    roleAr: 'المتحدث الرئيسي • عالم إسلامي',
-    inst: 'Ma’din Academy, Malappuram'
-  },
-  {
-    id: 'SPK-2',
-    nameEn: 'Prof. Dr. Abdul Majeed Al-Qasimi',
-    nameMl: 'പ്രൊഫ. ഡോ. അബ്ദുൽ മജീദ് അൽ ഖാസിമി',
-    nameAr: 'أ.د. عبد المجيد القاسمي',
-    roleEn: 'Chair • Research Methodology & Jurisprudence',
-    roleMl: 'സെഷൻ ചെയർ • ഗവേഷണ രീതിശാസ്ത്രം & കർമ്മശാസ്ത്രം',
-    roleAr: 'رئيس الجلسة • منهجية البحث والفقه',
-    inst: 'Darul Huda Islamic University'
-  },
-  {
-    id: 'SPK-3',
-    nameEn: 'Dr. Fathima Noora K.T.',
-    nameMl: 'ഡോ. ഫാത്തിമ നൂറ കെ.ടി.',
-    nameAr: 'د. فاطمة نورا ك.ت.',
-    roleEn: 'Resource Person • Digital Humanities & AI Ethics',
-    roleMl: 'റിസോഴ്സ് പേഴ്സൺ • ഡിജിറ്റൽ ഹ്യുമാനിറ്റീസ് & എ.ഐ ധാർമ്മികത',
-    roleAr: 'خبيرة • الإنسانيات الرقمية وأخلاقيات الذكاء الاصطناعي',
-    inst: 'University of Calicut'
-  }
-];
-
-const DEFAULT_PROGRAMME = [
-  {
-    id: 'PRG-1',
-    time: '09:30 AM – 10:30 AM',
-    titleEn: 'Inaugural Session & Keynote Address',
-    titleMl: 'ഉദ്ഘാടന സമ്മേളനവും മുഖ്യപ്രഭാഷണവും',
-    titleAr: 'الجلسة الافتتاحية والكلمة الرئيسية',
-    venue: 'Main Auditorium, KMIC'
-  },
-  {
-    id: 'PRG-2',
-    time: '10:45 AM – 01:00 PM',
-    titleEn: 'Parallel Technical Paper Presentation Sessions (Tracks I & II)',
-    titleMl: 'പ്രബന്ധ അവതരണ സെഷനുകൾ (ട്രാക്ക് I & II)',
-    titleAr: 'جلسات عرض الأوراق البحثية (المساران الأول والثاني)',
-    venue: 'Seminar Hall A & B'
-  },
-  {
-    id: 'PRG-3',
-    time: '02:00 PM – 04:00 PM',
-    titleEn: 'Parallel Technical Paper Presentation Sessions (Tracks III & IV)',
-    titleMl: 'പ്രബന്ധ അവതരണ സെഷനുകൾ (ട്രാക്ക് III & IV)',
-    titleAr: 'جلسات عرض الأوراق البحثية (المساران الثالث والرابع)',
-    venue: 'Seminar Hall A & B'
-  },
-  {
-    id: 'PRG-4',
-    time: '04:15 PM – 05:00 PM',
-    titleEn: 'Valedictory Ceremony, Best Paper Awards & Certificate Distribution',
-    titleMl: 'സമാപന സമ്മേളനം, മികച്ച പ്രബന്ധ അവാർഡ് & സർട്ടിഫിക്കറ്റ് വിതരണം',
-    titleAr: 'الحفل الختامي وتوزيع الجوائز والشهادات',
-    venue: 'Main Auditorium, KMIC'
-  }
-];
-
-const DEFAULT_ANNOUNCEMENTS = [
-  {
-    id: 'ANN-1',
-    date: '2026-11-15',
-    titleEn: 'Call for Research Papers & Registration Now Open for AL-MULTAQA 2027',
-    titleMl: 'അൽ-മുൽതഖ 2027: ഗവേഷണ പ്രബന്ധങ്ങൾക്കുള്ള ക്ഷണവും രജിസ്ട്രേഷനും ആരംഭിച്ചു',
-    titleAr: 'فتح باب التسجيل وتقديم الأوراق البحثية لندوة الملتقى ٢٠٢٧',
-    bodyEn:
-      'Scholars, researchers, and postgraduate students are invited to register either as Paper Presenters or Seminar Attendees.',
-    bodyMl:
-      'ഗവേഷകർക്കും അധ്യാപകർക്കും വിദ്യാർത്ഥികൾക്കും പ്രബന്ധ അവതാരകരായോ ശ്രോതാക്കളായോ രജിസ്റ്റർ ചെയ്യാവുന്നതാണ്.',
-    bodyAr: 'ندعو الباحثين والطلاب للتسجيل كمقدمي أوراق بحثية أو كحضور في الندوة.'
-  }
-];
-
-const DEFAULT_FAQS = [
-  {
-    id: 'FAQ-1',
-    qEn: 'What is the difference between Paper Presentation and Attendee / Listener registration?',
-    qMl: 'പ്രബന്ധ അവതരണ (Paper Presentation) രജിസ്ട്രേഷനും ശ്രോതാവ് (Listener) രജിസ്ട്രേഷനും തമ്മിലുള്ള വ്യത്യാസം എന്താണ്?',
-    qAr: 'ما الفرق بين التسجيل لتقديم ورقة بحثية والتسجيل للحضور فقط؟',
-    aEn: 'Paper Presenters select an exclusive research topic, await Admin topic approval, and submit an abstract for review. Listeners receive an instant QR Seminar Pass to attend all sessions.',
-    aMl: 'പ്രബന്ധ അവതാരകർ വിഷയം തിരഞ്ഞെടുത്ത് അഡ്മിൻ അംഗീകാരത്തിന് ശേഷം അബ്സ്ട്രാക്ട് സമർപ്പിക്കണം. ശ്രോതാക്കൾക്ക് എല്ലാ സെഷനുകളിലും പങ്കെടുക്കാനുള്ള ക്യു.ആർ പാസ് ഉടൻ ലഭിക്കും.',
-    aAr: 'يختار مقدمو الأوراق موضوعاً بحثياً ويقدمون ملخصاً بعد موافقة الإدارة، بينما يحصل الحضور على بطاقة دخول فورية.'
-  },
-  {
-    id: 'FAQ-2',
-    qEn: 'When does Abstract Submission unlock for Paper Presenters?',
-    qMl: 'പ്രബന്ധ അവതാരകർക്ക് എപ്പോഴാണ് അബ്സ്ട്രാക്ട് സമർപ്പിക്കാൻ കഴിയുക?',
-    qAr: 'متى يُفتح تقديم الملخصات لمقدمي الأوراق البحثية؟',
-    aEn: 'Once you confirm your preferred topic, the Admin reviews and approves it. Immediately upon approval (within the scheduled deadline), the Abstract Submission portal unlocks.',
-    aMl: 'നിങ്ങൾ തിരഞ്ഞെടുത്ത വിഷയം അഡ്മിൻ പരിശോധിച്ചു അംഗീകരിച്ചാലുടൻ നിശ്ചിത തീയതിക്കുള്ളിൽ അബ്സ്ട്രാക്ട് സമർപ്പിക്കാനുള്ള പോർട്ടൽ തുറന്നുകിട്ടും.',
-    aAr: 'بمجرد موافقة الإدارة على الموضوع الذي اخترته، تُفتح بوابة تقديم الملخصات خلال الموعد المحدد.'
-  }
-];
-
-// ============================================================================
-// UTILITY HELPERS
-// ============================================================================
-function getStageStatus(isOpenFlag, startStr, endStr) {
-  if (!isOpenFlag) return { code: 'CLOSED', labelEn: 'Closed', labelMl: 'അടച്ചിരിക്കുന്നു', labelAr: 'مغلق' };
-  const now = new Date();
-  const start = startStr ? new Date(startStr) : null;
-  const end = endStr ? new Date(endStr) : null;
-  if (start && now < start) {
-    return { code: 'UPCOMING', labelEn: 'Upcoming', labelMl: 'ഉടൻ ആരംഭിക്കും', labelAr: 'قريباً' };
-  }
-  if (end && now > end) {
-    return { code: 'CLOSED', labelEn: 'Deadline Passed', labelMl: 'സമയപരിധി കഴിഞ്ഞു', labelAr: 'انتهى الموعد' };
-  }
-  return { code: 'OPEN', labelEn: 'Currently Open', labelMl: 'ഇപ്പോൾ തുറന്നിരിക്കുന്നു', labelAr: 'مفتوح الآن' };
-}
-
-function countWords(text) {
-  return (text || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
-}
-
-function getNextUniqueId(prefix, existingIds) {
-  let maxNum = 0;
-  existingIds.forEach((id) => {
-    if (typeof id === 'string' && id.startsWith(prefix)) {
-      const tail = parseInt(id.slice(prefix.length), 10);
-      if (!Number.isNaN(tail) && tail > maxNum) {
-        maxNum = tail;
-      }
-    }
-  });
-  return `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
-}
-
-// ============================================================================
-// REUSABLE ANIMATION & BRAND COMPONENTS
-// ============================================================================
-function BrandLogo({ customLogoUrl, size = 44 }) {
-  if (customLogoUrl) {
-    return (
-      <img
-        src={customLogoUrl}
-        alt="AL-MULTAQA Logo"
-        style={{ width: size, height: size }}
-        className="rounded-xl object-cover border border-[#00A85A]/50 shadow-lg shrink-0"
-      />
-    );
-  }
-  return (
-    <div
-      style={{ width: size, height: size }}
-      className="relative flex items-center justify-center rounded-xl bg-gradient-to-br from-[#078A3D] via-[#00A85A] to-[#080A09] border border-[#E7E52C]/50 shadow-[0_0_24px_rgba(0,168,90,0.45)] shrink-0"
-    >
-      <svg viewBox="0 0 64 64" className="w-7 h-7">
-        <path
-          d="M14 48V26C14 18 23 12 32 8C27 15 21 19 21 27V48H14Z"
-          fill="#E7E52C"
-        />
-        <path
-          d="M24 48V29C24 23 28 19 32 17V22C30 24 29 26 29 30V48H24Z"
-          fill="#F5F5F0"
-        />
-        <circle cx="26.5" cy="24" r="2.3" fill="#E7E52C" />
-        <path
-          d="M50 48V26C50 18 41 12 32 8C37 15 43 19 43 27V48H50Z"
-          fill="#F5F5F0"
-        />
-        <path
-          d="M40 48V29C40 23 36 19 32 17V22C34 24 35 26 35 30V48H40Z"
-          fill="#E7E52C"
-        />
-        <circle cx="37.5" cy="24" r="2.3" fill="#F5F5F0" />
-      </svg>
-    </div>
-  );
-}
-
-function TopScrollProgressBar() {
-  const [progress, setProgress] = useState(0);
-  useEffect(() => {
-    const onScroll = () => {
-      const total = document.documentElement.scrollHeight - window.innerHeight;
-      if (total <= 0) return setProgress(0);
-      setProgress(Math.min(100, Math.max(0, (window.scrollY / total) * 100)));
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  return (
-    <div className="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-transparent pointer-events-none">
-      <div
-        style={{ width: `${progress}%` }}
-        className="h-full bg-gradient-to-r from-[#078A3D] via-[#00A85A] to-[#E7E52C] shadow-[0_0_12px_rgba(231,229,44,0.7)] transition-[width] duration-150"
-      />
-    </div>
-  );
-}
-
-function ScrollReveal({ children, direction = 'up', delay = 0, className = '' }) {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.12 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  const initialTransform =
-    direction === 'left'
-      ? 'translate-x-[-28px]'
-      : direction === 'right'
-      ? 'translate-x-[28px]'
-      : direction === 'scale'
-      ? 'scale-95'
-      : 'translate-y-[26px]';
-
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out ${
-        visible ? 'opacity-100 translate-x-0 translate-y-0 scale-100' : `opacity-0 ${initialTransform}`
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-function AnimatedSectionHeader({ eyebrow, title, subtitle }) {
-  const ref = useRef(null);
-  const [inView, setInView] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.2 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  return (
-    <div ref={ref} className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-      {eyebrow && (
-        <div
-          className={`inline-flex items-center px-3.5 py-1 rounded-full bg-[#078A3D]/20 border border-[#00A85A]/40 text-xs font-bold tracking-widest text-[#E7E52C] uppercase transition-all duration-700 ${
-            inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
-          }`}
-        >
-          <span>{eyebrow}</span>
-        </div>
-      )}
-      <h2
-        className={`font-heading-ml text-2xl sm:text-4xl font-extrabold text-[#F5F5F0] leading-tight transition-all duration-700 delay-100 ${
-          inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-        }`}
-      >
-        {title}
-      </h2>
-      {subtitle && (
-        <p
-          className={`text-sm sm:text-base text-[#A7ADA8] leading-relaxed transition-all duration-700 delay-200 ${
-            inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-          }`}
-        >
-          {subtitle}
-        </p>
-      )}
-      <div className="flex justify-center pt-2">
-        <div
-          className={`h-[3px] rounded-full bg-gradient-to-r from-[#078A3D] via-[#00A85A] to-[#E7E52C] transition-all duration-1000 ${
-            inView ? 'w-28 opacity-100' : 'w-0 opacity-0'
-          }`}
-        />
-      </div>
-    </div>
-  );
-}
-
-function HeroInteractiveDotsCanvas() {
-  const canvasRef = useRef(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animationFrameId;
-    let width = 0;
-    let height = 0;
-    const mouse = { x: -9999, y: -9999, radius: 155 };
-    let dots = [];
-
-    const initDots = () => {
-      const parent = canvas.parentElement;
-      if (!parent) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = parent.clientWidth;
-      height = parent.clientHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const count = Math.min(115, Math.max(48, Math.floor((width * height) / 11500)));
-      dots = Array.from({ length: count }, (_, idx) => {
-        const bx = Math.random() * width;
-        const by = Math.random() * height;
-        const isGold = idx % 4 === 0;
-        return {
-          x: bx,
-          y: by,
-          vx: (Math.random() - 0.5) * 0.45,
-          vy: (Math.random() - 0.5) * 0.45,
-          size: isGold ? 2.1 + Math.random() * 1.1 : 1.5 + Math.random() * 1.2,
-          color: isGold ? '#E7E52C' : '#00A85A',
-          alpha: isGold ? 0.72 : 0.62
-        };
-      });
-    };
-
-    initDots();
-
-    const handlePointerMove = (e) => {
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
-    };
-
-    const handleTouchMove = (e) => {
-      if (!e.touches || !e.touches[0]) return;
-      const rect = canvas.getBoundingClientRect();
-      mouse.x = e.touches[0].clientX - rect.left;
-      mouse.y = e.touches[0].clientY - rect.top;
-    };
-
-    const handlePointerLeave = () => {
-      mouse.x = -9999;
-      mouse.y = -9999;
-    };
-
-    window.addEventListener('resize', initDots);
-    window.addEventListener('mousemove', handlePointerMove, { passive: true });
-    window.addEventListener('touchmove', handleTouchMove, { passive: true });
-    window.addEventListener('mouseleave', handlePointerLeave);
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      if (mouse.x > -1000 && mouse.y > -1000) {
-        const grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, mouse.radius);
-        grad.addColorStop(0, 'rgba(0, 168, 90, 0.14)');
-        grad.addColorStop(0.6, 'rgba(231, 229, 44, 0.05)');
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(mouse.x, mouse.y, mouse.radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      for (let i = 0; i < dots.length; i++) {
-        const d = dots[i];
-        d.x += d.vx;
-        d.y += d.vy;
-
-        if (d.x < 0) d.x = width;
-        if (d.x > width) d.x = 0;
-        if (d.y < 0) d.y = height;
-        if (d.y > height) d.y = 0;
-
-        const dx = d.x - mouse.x;
-        const dy = d.y - mouse.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < mouse.radius && dist > 0.1) {
-          const force = (mouse.radius - dist) / mouse.radius;
-          const push = force * 3.2;
-          d.x += (dx / dist) * push;
-          d.y += (dy / dist) * push;
-        }
-
-        for (let j = i + 1; j < dots.length; j++) {
-          const d2 = dots[j];
-          const gap = Math.hypot(d.x - d2.x, d.y - d2.y);
-          if (gap < 105) {
-            ctx.strokeStyle = `rgba(0, 168, 90, ${(1 - gap / 105) * 0.22})`;
-            ctx.lineWidth = 0.8;
-            ctx.beginPath();
-            ctx.moveTo(d.x, d.y);
-            ctx.lineTo(d2.x, d2.y);
-            ctx.stroke();
-          }
-        }
-
-        if (dist < mouse.radius) {
-          ctx.strokeStyle = `rgba(231, 229, 44, ${(1 - dist / mouse.radius) * 0.38})`;
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.moveTo(d.x, d.y);
-          ctx.lineTo(mouse.x, mouse.y);
-          ctx.stroke();
-        }
-
-        ctx.save();
-        ctx.globalAlpha = dist < mouse.radius ? 1 : d.alpha;
-        ctx.fillStyle = d.color;
-        ctx.shadowColor = d.color;
-        ctx.shadowBlur = dist < mouse.radius ? 12 : 6;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, dist < mouse.radius ? d.size * 1.45 : d.size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      animationFrameId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('resize', initDots);
-      window.removeEventListener('mousemove', handlePointerMove);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('mouseleave', handlePointerLeave);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
-    />
-  );
-}
-
-// ============================================================================
-// MAIN APPLICATION COMPONENT
-// ============================================================================
-export default function App() {
-  const [lang, setLang] = useState('en'); // 'en' | 'ml' | 'ar'
-  const [activeView, setActiveView] = useState('home'); // 'home' | 'participant' | 'admin'
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [toast, setToast] = useState(null);
-
-  // Core Database State
-  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
-  const [topics, setTopics] = useState(DEFAULT_TOPICS);
-  const [speakers, setSpeakers] = useState(DEFAULT_SPEAKERS);
-  const [programme, setProgramme] = useState(DEFAULT_PROGRAMME);
-  const [announcements, setAnnouncements] = useState(DEFAULT_ANNOUNCEMENTS);
-  const [faqs, setFaqs] = useState(DEFAULT_FAQS);
-
-  const [participants, setParticipants] = useState([
-    {
-      regId: 'ALM-REG-2027-0001',
-      fullName: 'Muhammed Sinan K.P.',
-      email: 'sinan.research@example.com',
-      password: '123456',
-      mobile: '+91 98470 11223',
-      whatsapp: '+91 98470 11223',
-      institution: 'KMIC Theyyottuchira College',
-      department: 'Islamic Studies & Research',
-      designation: 'Research Scholar',
-      regMode: 'PRESENTER',
-      photoUrl: '',
-      district: 'Malappuram',
-      state: 'Kerala',
-      country: 'India',
-      status: 'Confirmed',
-      createdAt: '2026-11-12T10:15:00Z'
-    }
-  ]);
-
-  const [topicSelections, setTopicSelections] = useState([
-    {
-      selectionId: 'ALM-TOP-2027-0001',
-      regId: 'ALM-REG-2027-0001',
-      participantName: 'Muhammed Sinan K.P.',
-      topicId: 'TOP-02',
-      topicCode: 'TRACK 02',
-      topicTitleEn: 'Maqasid al-Shariah & Sustainable Economic Ethics',
-      topicTitleMl: 'മഖാസിദുശ്ശരീഅയും സുസ്ഥിര സാമ്പത്തിക ധാർമ്മികതയും',
-      status: 'Approved',
-      adminNote: 'Approved for Paper Presentation.',
-      selectedAt: '2026-11-14T11:30:00Z'
-    }
-  ]);
-
-  const [abstracts, setAbstracts] = useState([
-    {
-      abstractId: 'ALM-ABS-2027-0001',
-      regId: 'ALM-REG-2027-0001',
-      selectionId: 'ALM-TOP-2027-0001',
-      topicId: 'TOP-02',
-      topicTitleEn: 'Maqasid al-Shariah & Sustainable Economic Ethics',
-      topicTitleMl: 'മഖാസിദുശ്ശരീഅയും സുസ്ഥിര സാമ്പത്തിക ധാർമ്മികതയും',
-      title: 'Ethical FinTech & Islamic Social Finance through the Lens of Maqasid al-Shariah',
-      mainAuthor: 'Muhammed Sinan K.P.',
-      coAuthors: 'Dr. Abdul Latheef M.',
-      institution: 'KMIC Theyyottuchira College',
-      department: 'Islamic Studies & Research',
-      keywords: 'Maqasid al-Shariah, Islamic FinTech, Sustainable Finance, Zakat Tech',
-      content:
-        'This research paper investigates how contemporary financial technologies can be harmonized with the higher objectives of Islamic law (Maqasid al-Shariah) to promote equitable wealth distribution, eliminate speculative harm (gharar), and strengthen community-driven social finance institutions across Kerala and the wider Indian Ocean littoral.',
-      email: 'sinan.research@example.com',
-      phone: '+91 98470 11223',
-      fileName: 'Sinan_Maqasid_FinTech_2027.pdf',
-      fileSizeKB: 420,
-      fileDataUrl: '',
-      status: 'Under Review',
-      reviewerFeedback: '',
-      confidentialNote: '',
-      submittedAt: '2026-11-18T14:20:00Z'
-    }
-  ]);
-
-  const [notifications, setNotifications] = useState([
-    {
-      id: 'NOTIF-1',
-      targetRegId: 'ALL',
-      titleEn: 'Welcome to AL-MULTAQA 2027 Portal',
-      titleMl: 'അൽ-മുൽതഖ 2027 പോർട്ടലിലേക്ക് സ്വാഗതം',
-      messageEn: 'Registration is now open for Paper Presenters and Seminar Attendees.',
-      messageMl: 'പ്രബന്ധ അവതാരകർക്കും ശ്രോതാക്കൾക്കുമുള്ള രജിസ്ട്രേഷൻ ഇപ്പോൾ തുറന്നിരിക്കുന്നു.',
-      createdAt: '2026-11-10T09:00:00Z'
-    }
-  ]);
-
-  const [certificates, setCertificates] = useState([
-    {
-      certId: 'ALM-CERT-2027-0001',
-      regId: 'ALM-REG-2027-0001',
-      holderName: 'Muhammed Sinan K.P.',
-      institution: 'KMIC Theyyottuchira College',
-      type: 'Paper Presentation Certificate',
-      paperTitle: 'Ethical FinTech & Islamic Social Finance through the Lens of Maqasid al-Shariah',
-      status: 'Approved',
-      adminNote: 'Verified presentation & attendance.',
-      issuedDate: '2027-01-13'
-    }
-  ]);
-
-  // Logged-in Participant & Admin State
-  const [currentParticipant, setCurrentParticipant] = useState(null);
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
-
-  // Modals
-  const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const [adminLoginModalOpen, setAdminLoginModalOpen] = useState(false);
-  const [certVerifyModalOpen, setCertVerifyModalOpen] = useState(false);
-  const [receiptModalData, setReceiptModalData] = useState(null);
-
-  const showToast = (msg, type = 'success') => {
-    setToast({ msg, type, id: Date.now() });
-    setTimeout(() => setToast(null), 4200);
-  };
-
-  // Dynamically update Browser Tab Favicon to match AL-MULTAQA Emblem or Custom Logo
-  useEffect(() => {
-    const defaultFaviconSvg =
-      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F6F5F0'/%3E%3Cpath d='M16 44V26C16 19 24 14 32 10C28 16 22 20 22 27V44H16Z' fill='%230B5D38'/%3E%3Cpath d='M25 48V28C25 23 29 20 32 18V23C30 24 29 26 29 29V48H25Z' fill='%230B5D38'/%3E%3Ccircle cx='27' cy='24' r='2.2' fill='%230B5D38'/%3E%3Cpath d='M48 44V26C48 19 40 14 32 10C36 16 42 20 42 27V44H48Z' fill='%23B58E38'/%3E%3Cpath d='M39 48V28C39 23 35 20 32 18V23C34 24 35 26 35 29V48H39Z' fill='%23B58E38'/%3E%3Ccircle cx='37' cy='24' r='2.2' fill='%23B58E38'/%3E%3C/svg%3E";
-    let link = document.querySelector("link[rel*='icon']");
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = 'icon';
-      document.head.appendChild(link);
-    }
-    link.href = settings.customLogoUrl || defaultFaviconSvg;
-    document.title = `${settings.titleEn} ${settings.eventYear} • ${settings.subtitleEn}`;
-  }, [settings.customLogoUrl, settings.titleEn, settings.eventYear, settings.subtitleEn]);
-
-  // Scroll listener for navbar
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 36);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Firebase Auth & Firestore Real-time Sync
-  useEffect(() => {
-    if (!auth || !db) return;
-    const initAuth = async () => {
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-      } catch (e) {
-        console.warn('Auth fallback:', e);
-      }
-    };
-    initAuth();
-
-    const unsubAuth = onAuthStateChanged(auth, (user) => {
-      if (!user) return;
-      const base = ['artifacts', appId, 'public', 'data'];
-      const unsubSettings = onSnapshot(doc(db, ...base, 'settings', 'main'), (snap) => {
-        if (snap.exists()) setSettings((prev) => ({ ...prev, ...snap.data() }));
-  <!-- Embedded Latest App.jsx Source (Exact al_multaqa_academic_seminar_platform (4).tsx) -->
-  <script id="embeddedAppJsx" type="text/plain">
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  Calendar,
-  MapPin,
-  Clock,
-  Users,
-  BookOpen,
-  FileText,
-  Upload,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  ShieldCheck,
-  Search,
-  Download,
-  Printer,
-  Bell,
-  Settings,
-  LogOut,
-  LogIn,
-  ChevronRight,
-  ChevronLeft,
-  ChevronDown,
-  Award,
-  QrCode,
-  Image as ImageIcon,
-  Plus,
-  Trash2,
-  Edit3,
-  Eye,
-  Lock,
-  Power,
-  Send,
-  Menu,
-  X,
-  ArrowRight,
-  Check,
-  BarChart3,
-  Layers,
-  Globe,
-  ExternalLink,
-  RefreshCw,
-  FileCheck,
-  UserCheck,
-  Mail,
-  Phone,
-  Building2,
-  HelpCircle,
-  Camera
-} from 'lucide-react';
-import { initializeApp, getApps } from 'firebase/app';
-import {
-  getAuth,
-  signInAnonymously,
-  signInWithCustomToken,
-  onAuthStateChanged
-} from 'firebase/auth';
-import {
-  getFirestore,
-  collection,
-  doc,
-  setDoc,
-  deleteDoc,
-  onSnapshot,
-  serverTimestamp
-} from 'firebase/firestore';
-import {
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-  getDownloadURL
-} from 'firebase/storage';
-
-// ============================================================================
-// FIREBASE INITIALIZATION (FIRESTORE, AUTH & STORAGE)
-// ============================================================================
-const CUSTOM_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAbKzDoSVA1PMwFA9GFyoJ-aqpCoHWMIIs",
-  authDomain: "al-multaqa-2027.firebaseapp.com",
-  projectId: "al-multaqa-2027",
-  storageBucket: "al-multaqa-2027.firebasestorage.app",
-  messagingSenderId: "343554686129",
-  appId: "1:343554686129:web:ca177b72acde55a8dff690",
-  measurementId: "G-Z55EXNNGP9"
-};
-
-const rawFirebaseConfig =
-  typeof __firebase_config !== 'undefined'
-    ? JSON.parse(__firebase_config)
-    : CUSTOM_FIREBASE_CONFIG.apiKey
-    ? CUSTOM_FIREBASE_CONFIG
-    : null;
-const appId = typeof __app_id !== 'undefined' ? __app_id : 'al-multaqa-2027';
-
-let firebaseApp = null;
-let auth = null;
-let db = null;
-let storage = null;
-
-if (rawFirebaseConfig && rawFirebaseConfig.apiKey) {
-  try {
-    firebaseApp = getApps().length ? getApps()[0] : initializeApp(rawFirebaseConfig);
-    auth = getAuth(firebaseApp);
-    db = getFirestore(firebaseApp);
-    storage = getStorage(firebaseApp);
-  } catch (err) {
-    console.warn('Firebase init fallback active:', err);
-  }
-}
-
-/**
- * Compresses an image file into a lightweight JPEG/PNG DataURL (< 220 KB)
- * so it saves reliably inside Firestore documents without hitting the 1MB limit
- * or requiring Blaze Storage billing.
- */
-function compressImageToDataUrl(file, maxWidth = 1080, quality = 0.82) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = (err) => reject(err);
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => resolve(String(reader.result));
-      img.onload = () => {
-        try {
-          let w = img.width;
-          let h = img.height;
-          if (w > maxWidth) {
-            h = Math.round((h * maxWidth) / w);
-            w = maxWidth;
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const isPng = file.type === 'image/png';
-          const outUrl = isPng
-            ? canvas.toDataURL('image/png')
-            : canvas.toDataURL('image/jpeg', quality);
-          resolve(outUrl);
-        } catch (e) {
-          resolve(String(reader.result));
-        }
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-/**
- * Uploads any File/Blob with automatic image compression fallback when
- * Firebase Storage is on Spark (Free) plan.
- */
-async function uploadFileToFirebaseStorage(file, folderPath = 'uploads') {
-  if (!file) return '';
-  if (file.type && file.type.startsWith('image/')) {
-    const isAvatar = folderPath.includes('avatar') || folderPath.includes('logo');
-    return compressImageToDataUrl(file, isAvatar ? 420 : 1080, isAvatar ? 0.82 : 0.8);
-  }
-  if (storage) {
-    try {
-      const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const fileReference = storageRef(storage, `artifacts/${appId}/${folderPath}/${safeName}`);
-      const uploadPromise = uploadBytes(fileReference, file, {
-        contentType: file.type || 'application/octet-stream'
-      }).then((snapshot) => getDownloadURL(snapshot.ref));
-      const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Storage timeout')), 4500)
-      );
-      const downloadUrl = await Promise.race([uploadPromise, timeoutPromise]);
-      return downloadUrl;
-    } catch (storageErr) {
-      console.warn('Firebase Storage fallback to DataURL:', storageErr);
-    }
-  }
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = (err) => reject(err);
-    reader.readAsDataURL(file);
-  });
-}
-
-// ============================================================================
-// DEFAULT SEED DATA (TRILINGUAL: ENGLISH, MALAYALAM, ARABIC)
-// ============================================================================
-const DEFAULT_SETTINGS = {
-  eventYear: '2027',
-  titleEn: 'AL-MULTAQA',
-  titleAr: 'الملتقى',
-  subtitleEn: 'ACADEMIC SEMINAR',
-  subtitleMl: 'അക്കാദമിക് സെമിനാർ',
-  subtitleAr: 'الندوة الأكاديمية',
-  themeEn: 'Intellectual Renaissance & Contemporary Islamic Research Methodology',
-  themeMl: 'വൈജ്ഞാനിക നവോത്ഥാനവും സമകാലിക ഇസ്‌ലാമിക ഗവേഷണ രീതിശാസ്ത്രവും',
-  themeAr: 'النهضة الفكرية ومنهجية البحث الإسلامي المعاصر',
-  eventDateStr: '2027-01-13T09:30:00+05:30',
-  eventDateDisplayEn: 'Sunday, January 13, 2027',
-  eventDateDisplayMl: '2027 ജനുവരി 13, ഞായറാഴ്ച',
-  eventDateDisplayAr: 'الأحد، ١٣ يناير ٢٠٢٧',
-  organizerInstitutionEn: 'KAMMUSOOFI MEMORIAL ISLAMIC COMPLEX THEYYOTTUCHIRA',
-  organizerInstitutionMl: 'കമ്മുസൂഫി മെമ്മോറിയൽ ഇസ്‌ലാമിക് കോംപ്ലക്സ് തെയ്യോട്ടുചിറ',
-  organizerInstitutionAr: 'مجمع كموصوفي التذكاري الإسلامي ثيوتوتشيرا',
-  venueEn: 'KMIC Auditorium, Theyyottuchira',
-  venueMl: 'കെ.എം.ഐ.സി ഓഡിറ്റോറിയം, തെയ്യോട്ടുചിറ',
-  venueAr: 'قاعة KMIC، ثيوتوتشيرا',
-  websiteOpen: true,
-  autoCloseOnSeatFull: true,
-  totalSeatCapacity: 250,
-  maintenanceMessageEn:
-    'The portal is currently closed or undergoing scheduled maintenance. Please check back shortly.',
-  maintenanceMessageMl:
-    'പോർട്ടൽ താൽക്കാലികമായി അടച്ചിട്ടിരിക്കുകയാണ്. ഉടൻ തുറക്കുന്നതാണ്.',
-  maintenanceMessageAr: 'البوابة مغلقة حالياً. يرجى العودة قريباً.',
-  registrationOpen: true,
-  regStart: '2026-11-01T09:00',
-  regEnd: '2027-01-05T23:59',
-  topicSelectionOpen: true,
-  topicStart: '2026-11-05T09:00',
-  topicEnd: '2027-01-07T23:59',
-  abstractSubmissionOpen: true,
-  abstractStart: '2026-11-10T09:00',
-  abstractEnd: '2027-01-10T23:59',
-  reviewDeadline: '2027-01-11T18:00',
-  minWords: 150,
-  maxWords: 500,
-  maxFileSizeMB: 10,
-  maxAuthors: 4,
-  customLogoUrl: '',
-  mainPosterUrl: '',
-  heroPosters: [],
-  badgeTemplateUrl: '',
-  certTemplateUrl: '',
-  badgeSectionVisible: true,
-  certificateSectionVisible: true,
-  presentersSectionVisible: true,
-  featuredPresenters: [],
   showcaseApprovedRegIds: [],
   badgeTagline: 'OFFICIAL DELEGATE PASS',
   certHeading: 'CERTIFICATE OF ACADEMIC EXCELLENCE',
@@ -3538,7 +2568,7 @@ function PublicSeminarPortal({
       </section>
 
       {/* ====================================================================
-          4. SEMINAR TOPICS (ALL 4 TOPICS ALWAYS VISIBLE & SELECTABLE)
+          4. SEMINAR TOPICS (ALL TOPICS ALWAYS VISIBLE & SELECTABLE — NO LIMIT)
       ==================================================================== */}
       <section id="topics" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto">
         <AnimatedSectionHeader
@@ -3546,14 +2576,14 @@ function PublicSeminarPortal({
           title={lang === 'ml' ? 'സെമിനാർ വിഷയങ്ങൾ' : 'Seminar Sub-Themes & Research Tracks'}
           subtitle={
             lang === 'ml'
-              ? 'നിങ്ങൾക്ക് താല്പര്യമുള്ള ഏതൊരു വിഷയവും തിരഞ്ഞെടുത്ത് പ്രബന്ധം സമർപ്പിക്കാവുന്നതാണ്.'
-              : 'All presenters may freely select and confirm any preferred seminar topic below.'
+              ? 'നിങ്ങൾക്ക് താല്പര്യമുള്ള ഏതൊരു വിഷയവും തിരഞ്ഞെടുത്ത് പ്രബന്ധം സമർപ്പിക്കാവുന്നതാണ്. എത്ര അവതാരകർക്കും ഒരേ വിഷയത്തിൽ പ്രബന്ധം സമർപ്പിക്കാം.'
+              : 'All published topics remain open for every presenter. Multiple presenters may freely select and confirm the same topic.'
           }
         />
 
         <div className="grid md:grid-cols-2 gap-6">
           {topics
-            .filter((tp) => tp.published)
+            .filter((tp) => tp.published !== false)
             .map((tp, idx) => {
               const isSelectedByMe = topicSelections.some(
                 (s) =>
@@ -3570,15 +2600,33 @@ function PublicSeminarPortal({
                           {tp.code}
                         </span>
                         <span className="text-xs font-semibold text-[#00A85A]">
-                          {isSelectedByMe ? 'Selected by You ✓' : 'Open for Papers'}
+                          {isSelectedByMe ? 'Selected by You ✓' : 'Open for All Presenters'}
                         </span>
                       </div>
                       <h3 className="font-heading-ml text-lg sm:text-xl font-bold text-[#F5F5F0]">
-                        {lang === 'ml' ? tp.titleMl : lang === 'ar' ? tp.titleAr : tp.titleEn}
+                        {lang === 'ml'
+                          ? tp.titleMl || tp.titleEn
+                          : lang === 'ar'
+                          ? tp.titleAr || tp.titleEn
+                          : tp.titleEn}
                       </h3>
-                      <p className="text-xs sm:text-sm text-[#A7ADA8] leading-relaxed">
-                        {lang === 'ml' ? tp.descMl : lang === 'ar' ? tp.descAr : tp.descEn}
+                      {tp.titleMl && lang !== 'ml' && (
+                        <div className="text-xs font-semibold text-[#E7E52C]/90">
+                          {tp.titleMl}
+                        </div>
+                      )}
+                      <p className="text-xs sm:text-sm text-[#A7ADA8] leading-relaxed whitespace-pre-line">
+                        {lang === 'ml'
+                          ? tp.descMl || tp.descEn
+                          : lang === 'ar'
+                          ? tp.descAr || tp.descEn
+                          : tp.descEn}
                       </p>
+                      {tp.descMl && lang !== 'ml' && (
+                        <p className="text-xs text-[#A7ADA8]/90 leading-relaxed whitespace-pre-line pt-1 border-t border-[#26342C]/60">
+                          {tp.descMl}
+                        </p>
+                      )}
                     </div>
 
                     <div className="pt-3 border-t border-[#26342C] flex items-center justify-between gap-3">
@@ -3588,7 +2636,7 @@ function PublicSeminarPortal({
                         className="text-xs font-bold text-[#00A85A] hover:text-[#E7E52C] underline underline-offset-4 text-left"
                       >
                         {lang === 'ml'
-                          ? 'വിശദാംശങ്ങളും വിവരണവും കാണുക →'
+                          ? 'പൂർണ്ണ വിവരണവും നിർദ്ദേശങ്ങളും കാണുക →'
                           : 'View Full Description & Guidelines →'}
                       </button>
                       {isSelectedByMe ? (
@@ -3613,10 +2661,10 @@ function PublicSeminarPortal({
             })}
         </div>
 
-        {/* Topic Description & Confirm Modal (Public Portal) */}
+        {/* Topic Full Description & Confirm Modal (Shows EN, ML & AR Full Details) */}
         {selectedTopicDetail && (
           <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="max-w-lg w-full p-6 sm:p-8 rounded-3xl bg-[#101512] border-2 border-[#00A85A] space-y-4 shadow-2xl">
+            <div className="max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 rounded-3xl bg-[#101512] border-2 border-[#00A85A] space-y-4 shadow-2xl">
               <div className="flex items-center justify-between">
                 <span className="px-3 py-1 rounded-full bg-[#078A3D]/25 border border-[#00A85A]/40 text-xs font-extrabold text-[#E7E52C]">
                   {selectedTopicDetail.code}
@@ -3629,30 +2677,55 @@ function PublicSeminarPortal({
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <h3 className="font-heading-ml text-xl font-extrabold text-[#F5F5F0]">
-                {lang === 'ml' && selectedTopicDetail.titleMl
-                  ? selectedTopicDetail.titleMl
-                  : selectedTopicDetail.titleEn}
-              </h3>
-              <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2 text-xs leading-relaxed">
-                <div className="font-bold text-[#00A85A] uppercase tracking-wider">
-                  Topic Description
+              <div className="space-y-1">
+                <h3 className="font-heading-ml text-xl font-extrabold text-[#F5F5F0]">
+                  {selectedTopicDetail.titleEn}
+                </h3>
+                {selectedTopicDetail.titleMl && (
+                  <div className="text-base font-bold text-[#E7E52C]">
+                    {selectedTopicDetail.titleMl}
+                  </div>
+                )}
+                {selectedTopicDetail.titleAr && (
+                  <div className="font-arabic text-xl text-[#00A85A]">
+                    {selectedTopicDetail.titleAr}
+                  </div>
+                )}
+              </div>
+              <div className="p-4 sm:p-5 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-3 text-xs sm:text-sm leading-relaxed">
+                <div className="font-bold text-[#00A85A] uppercase tracking-wider text-xs">
+                  Full Topic Description
                 </div>
-                <p className="text-[#F5F5F0]">
-                  {lang === 'ml' && selectedTopicDetail.descMl
-                    ? selectedTopicDetail.descMl
-                    : selectedTopicDetail.descEn || 'No additional description provided.'}
-                </p>
+                {selectedTopicDetail.descEn && (
+                  <p className="text-[#F5F5F0] whitespace-pre-line">
+                    {selectedTopicDetail.descEn}
+                  </p>
+                )}
+                {selectedTopicDetail.descMl && (
+                  <p className="text-[#F5F5F0]/95 whitespace-pre-line pt-2 border-t border-[#26342C]/70">
+                    {selectedTopicDetail.descMl}
+                  </p>
+                )}
+                {selectedTopicDetail.descAr && (
+                  <p className="font-arabic text-base text-[#E7E52C]/90 whitespace-pre-line pt-2 border-t border-[#26342C]/70">
+                    {selectedTopicDetail.descAr}
+                  </p>
+                )}
                 {(selectedTopicDetail.guidelinesEn || selectedTopicDetail.guidelinesMl) && (
-                  <div className="pt-2 border-t border-[#26342C]">
-                    <div className="font-bold text-[#E7E52C] uppercase tracking-wider">
+                  <div className="pt-3 border-t border-[#26342C] space-y-1.5">
+                    <div className="font-bold text-[#E7E52C] uppercase tracking-wider text-xs">
                       Presentation Guidelines
                     </div>
-                    <p className="text-[#A7ADA8] mt-1">
-                      {lang === 'ml' && selectedTopicDetail.guidelinesMl
-                        ? selectedTopicDetail.guidelinesMl
-                        : selectedTopicDetail.guidelinesEn}
-                    </p>
+                    {selectedTopicDetail.guidelinesEn && (
+                      <p className="text-[#A7ADA8] whitespace-pre-line">
+                        {selectedTopicDetail.guidelinesEn}
+                      </p>
+                    )}
+                    {selectedTopicDetail.guidelinesMl && (
+                      <p className="text-[#A7ADA8] whitespace-pre-line">
+                        {selectedTopicDetail.guidelinesMl}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -4493,7 +3566,7 @@ function ParticipantDashboard({
 
           <div className="grid md:grid-cols-2 gap-4">
             {topics
-              .filter((tp) => tp.published)
+              .filter((tp) => tp.published !== false)
               .map((tp) => {
                 const isMine =
                   mySelection?.topicId === tp.id && mySelection?.status !== 'Rejected';
@@ -4509,11 +3582,19 @@ function ParticipantDashboard({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#E7E52C]">{tp.code}</span>
                       <span className="text-[11px] font-semibold text-[#00A85A]">
-                        {isMine ? 'Your Confirmed Topic ✓' : 'Click to review & confirm →'}
+                        {isMine ? 'Your Confirmed Topic ✓' : 'Open for All Presenters →'}
                       </span>
                     </div>
                     <h4 className="font-heading-ml text-base font-bold">{tp.titleEn}</h4>
-                    <p className="text-xs text-[#A7ADA8] line-clamp-2">{tp.descEn}</p>
+                    {tp.titleMl && (
+                      <div className="text-xs font-semibold text-[#E7E52C]/90">{tp.titleMl}</div>
+                    )}
+                    <p className="text-xs text-[#A7ADA8] whitespace-pre-line">{tp.descEn}</p>
+                    {tp.descMl && (
+                      <p className="text-xs text-[#A7ADA8]/90 whitespace-pre-line pt-1 border-t border-[#26342C]/50">
+                        {tp.descMl}
+                      </p>
+                    )}
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         type="button"
@@ -4539,7 +3620,7 @@ function ParticipantDashboard({
 
           {inspectTopic && (
             <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="max-w-lg w-full p-6 sm:p-8 rounded-3xl bg-[#101512] border-2 border-[#00A85A] space-y-4 shadow-2xl">
+              <div className="max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 rounded-3xl bg-[#101512] border-2 border-[#00A85A] space-y-4 shadow-2xl">
                 <div className="flex items-center justify-between">
                   <span className="px-3 py-1 rounded-full bg-[#078A3D]/25 border border-[#00A85A]/40 text-xs font-extrabold text-[#E7E52C]">
                     {inspectTopic.code}
@@ -4558,24 +3639,41 @@ function ParticipantDashboard({
                 {inspectTopic.titleMl && (
                   <div className="text-sm font-bold text-[#00A85A]">{inspectTopic.titleMl}</div>
                 )}
-                <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2 text-xs leading-relaxed">
-                  <div className="font-bold text-[#E7E52C] uppercase tracking-wider">
-                    Topic Description
+                {inspectTopic.titleAr && (
+                  <div className="font-arabic text-lg text-[#E7E52C]">{inspectTopic.titleAr}</div>
+                )}
+                <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-3 text-xs sm:text-sm leading-relaxed">
+                  <div className="font-bold text-[#E7E52C] uppercase tracking-wider text-xs">
+                    Full Topic Description
                   </div>
-                  <p className="text-[#F5F5F0]">
-                    {inspectTopic.descEn || inspectTopic.descMl || 'No description provided.'}
-                  </p>
-                  {inspectTopic.descMl && inspectTopic.descEn && (
-                    <p className="text-[#A7ADA8] pt-1">{inspectTopic.descMl}</p>
+                  {inspectTopic.descEn && (
+                    <p className="text-[#F5F5F0] whitespace-pre-line">{inspectTopic.descEn}</p>
+                  )}
+                  {inspectTopic.descMl && (
+                    <p className="text-[#F5F5F0]/95 whitespace-pre-line pt-2 border-t border-[#26342C]/60">
+                      {inspectTopic.descMl}
+                    </p>
+                  )}
+                  {inspectTopic.descAr && (
+                    <p className="font-arabic text-base text-[#E7E52C]/90 whitespace-pre-line pt-2 border-t border-[#26342C]/60">
+                      {inspectTopic.descAr}
+                    </p>
                   )}
                   {(inspectTopic.guidelinesEn || inspectTopic.guidelinesMl) && (
-                    <div className="pt-2 border-t border-[#26342C]">
-                      <div className="font-bold text-[#00A85A] uppercase tracking-wider">
+                    <div className="pt-2 border-t border-[#26342C] space-y-1">
+                      <div className="font-bold text-[#00A85A] uppercase tracking-wider text-xs">
                         Guidelines
                       </div>
-                      <p className="text-[#A7ADA8] mt-1">
-                        {inspectTopic.guidelinesEn || inspectTopic.guidelinesMl}
-                      </p>
+                      {inspectTopic.guidelinesEn && (
+                        <p className="text-[#A7ADA8] whitespace-pre-line">
+                          {inspectTopic.guidelinesEn}
+                        </p>
+                      )}
+                      {inspectTopic.guidelinesMl && (
+                        <p className="text-[#A7ADA8] whitespace-pre-line">
+                          {inspectTopic.guidelinesMl}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
