@@ -4153,6 +4153,7 @@ function AdminControlCenter({
   const [confirmClearAllRegs, setConfirmClearAllRegs] = useState(false);
   const [confirmClearAllAbs, setConfirmClearAllAbs] = useState(false);
   const [confirmClearAllTopics, setConfirmClearAllTopics] = useState(false);
+  const [confirmResetAllDemo, setConfirmResetAllDemo] = useState(false);
 
   const [newTopicForm, setNewTopicForm] = useState({
     code: `TRACK 0${topics.length + 1}`,
@@ -4161,11 +4162,12 @@ function AdminControlCenter({
     titleAr: '',
     descEn: '',
     descMl: '',
+    descAr: '',
     guidelinesEn: '',
+    guidelinesMl: '',
     maxSubmissions: 1
   });
 
-  // Admin can approve multiple presenters under the same topic
   const handleTopicDecision = async (sel, decision) => {
     const note = topicNoteById[sel.selectionId] ?? sel.adminNote ?? '';
     const updated = { ...sel, status: decision, adminNote: note };
@@ -4355,7 +4357,6 @@ function AdminControlCenter({
         </aside>
 
         <div className="lg:col-span-9 space-y-6 min-w-0">
-          {/* 1. OVERVIEW */}
           {adminSection === 'overview' && (
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
@@ -4386,7 +4387,6 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 2. TOPIC APPROVALS */}
           {adminSection === 'topicApprovals' && (
             <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
               <div className="p-5 border-b border-[#26342C] flex flex-wrap items-center justify-between gap-2">
@@ -4446,7 +4446,6 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 3. ABSTRACT REVIEW & DOWNLOAD */}
           {adminSection === 'abstracts' && (
             <div className="space-y-4">
               <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
@@ -4579,7 +4578,6 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 4. REGISTRATIONS */}
           {adminSection === 'registrations' && (
             <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
               <div className="p-5 border-b border-[#26342C] flex flex-wrap items-center justify-between gap-3">
@@ -4650,7 +4648,6 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 5. TOPIC MANAGEMENT */}
           {adminSection === 'topics' && (
             <div className="space-y-5">
               <form
@@ -4670,15 +4667,17 @@ function AdminControlCenter({
                     titleAr: '',
                     descEn: '',
                     descMl: '',
+                    descAr: '',
                     guidelinesEn: '',
+                    guidelinesMl: '',
                     maxSubmissions: 1
                   });
-                  showToast('New seminar topic saved to database!');
+                  showToast('New seminar topic saved with full descriptions!');
                 }}
                 className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] grid sm:grid-cols-2 gap-3 text-xs"
               >
                 <div className="sm:col-span-2 font-heading-ml text-sm font-bold text-[#E7E52C]">
-                  Add New Seminar Topic & Full Description
+                  Add New Seminar Topic & Full Multilingual Description (EN / ML / AR)
                 </div>
                 <input
                   required
@@ -4701,64 +4700,141 @@ function AdminControlCenter({
                   className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                 />
                 <input
-                  placeholder="Research Guidelines (Optional)"
+                  placeholder="Topic Title (Arabic)"
+                  value={newTopicForm.titleAr}
+                  onChange={(e) => setNewTopicForm({ ...newTopicForm, titleAr: e.target.value })}
+                  className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C] font-arabic"
+                />
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Full Topic Description (English) *"
+                  value={newTopicForm.descEn}
+                  onChange={(e) => setNewTopicForm({ ...newTopicForm, descEn: e.target.value })}
+                  className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                />
+                <textarea
+                  rows={3}
+                  placeholder="Full Topic Description (Malayalam)"
+                  value={newTopicForm.descMl}
+                  onChange={(e) => setNewTopicForm({ ...newTopicForm, descMl: e.target.value })}
+                  className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                />
+                <textarea
+                  rows={2}
+                  placeholder="Topic Description (Arabic)"
+                  value={newTopicForm.descAr}
+                  onChange={(e) => setNewTopicForm({ ...newTopicForm, descAr: e.target.value })}
+                  className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C] font-arabic"
+                />
+                <input
+                  placeholder="Presentation Guidelines (English)"
                   value={newTopicForm.guidelinesEn}
                   onChange={(e) =>
                     setNewTopicForm({ ...newTopicForm, guidelinesEn: e.target.value })
                   }
                   className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                 />
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="Topic Description (English) *"
-                  value={newTopicForm.descEn}
-                  onChange={(e) => setNewTopicForm({ ...newTopicForm, descEn: e.target.value })}
-                  className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                />
-                <textarea
-                  rows={2}
-                  placeholder="Topic Description (Malayalam)"
-                  value={newTopicForm.descMl}
-                  onChange={(e) => setNewTopicForm({ ...newTopicForm, descMl: e.target.value })}
-                  className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                <input
+                  placeholder="Presentation Guidelines (Malayalam)"
+                  value={newTopicForm.guidelinesMl}
+                  onChange={(e) =>
+                    setNewTopicForm({ ...newTopicForm, guidelinesMl: e.target.value })
+                  }
+                  className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                 />
                 <button
                   type="submit"
                   className="sm:col-span-2 py-2.5 rounded-xl bg-[#00A85A] text-[#080A09] font-extrabold"
                 >
-                  + Add & Publish Topic with Description
+                  + Add & Publish Topic with Full Description
                 </button>
               </form>
 
-              <div className="space-y-2">
-                {topics.map((tp) => (
+              <div className="space-y-3">
+                {topics.map((tp, idx) => (
                   <div
                     key={tp.id}
-                    className="p-4 rounded-2xl bg-[#101512] border border-[#26342C] flex items-start justify-between gap-3 text-xs"
+                    className="p-4 rounded-2xl bg-[#101512] border border-[#26342C] space-y-2.5 text-xs"
                   >
-                    <div className="space-y-1">
-                      <div className="font-bold text-[#E7E52C]">{tp.code}</div>
-                      <div className="font-bold text-sm">{tp.titleEn}</div>
-                      {tp.descEn && <p className="text-[#A7ADA8]">{tp.descEn}</p>}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#E7E52C]">{tp.code}</span>
+                      <button
+                        onClick={async () => {
+                          setTopics((prev) => prev.filter((item) => item.id !== tp.id));
+                          await removeDoc('topics', tp.id);
+                          showToast('Topic deleted from database');
+                        }}
+                        className="px-3 py-1 rounded-xl bg-red-500/15 text-red-300 font-bold shrink-0"
+                      >
+                        Delete Topic
+                      </button>
                     </div>
-                    <button
-                      onClick={async () => {
-                        setTopics((prev) => prev.filter((item) => item.id !== tp.id));
-                        await removeDoc('topics', tp.id);
-                        showToast('Topic deleted from database');
+                    <div className="grid sm:grid-cols-3 gap-2">
+                      <input
+                        value={tp.titleEn || ''}
+                        onChange={(e) => {
+                          const copy = [...topics];
+                          copy[idx] = { ...tp, titleEn: e.target.value };
+                          setTopics(copy);
+                        }}
+                        onBlur={(e) => syncDoc('topics', tp.id, { ...tp, titleEn: e.target.value })}
+                        placeholder="Title (EN)"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#080A09] border border-[#26342C]"
+                      />
+                      <input
+                        value={tp.titleMl || ''}
+                        onChange={(e) => {
+                          const copy = [...topics];
+                          copy[idx] = { ...tp, titleMl: e.target.value };
+                          setTopics(copy);
+                        }}
+                        onBlur={(e) => syncDoc('topics', tp.id, { ...tp, titleMl: e.target.value })}
+                        placeholder="Title (ML)"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#080A09] border border-[#26342C]"
+                      />
+                      <input
+                        value={tp.titleAr || ''}
+                        onChange={(e) => {
+                          const copy = [...topics];
+                          copy[idx] = { ...tp, titleAr: e.target.value };
+                          setTopics(copy);
+                        }}
+                        onBlur={(e) => syncDoc('topics', tp.id, { ...tp, titleAr: e.target.value })}
+                        placeholder="Title (AR)"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#080A09] border border-[#26342C] font-arabic"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={tp.descEn || ''}
+                      onChange={(e) => {
+                        const copy = [...topics];
+                        copy[idx] = { ...tp, descEn: e.target.value };
+                        setTopics(copy);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-red-500/15 text-red-300 font-bold shrink-0"
-                    >
-                      Delete
-                    </button>
+                      onBlur={(e) => syncDoc('topics', tp.id, { ...tp, descEn: e.target.value })}
+                      placeholder="Full Description (English)"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#080A09] border border-[#26342C]"
+                    />
+                    <textarea
+                      rows={2}
+                      value={tp.descMl || ''}
+                      onChange={(e) => {
+                        const copy = [...topics];
+                        copy[idx] = { ...tp, descMl: e.target.value };
+                        setTopics(copy);
+                      }}
+                      onBlur={(e) => syncDoc('topics', tp.id, { ...tp, descMl: e.target.value })}
+                      placeholder="Full Description (Malayalam)"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#080A09] border border-[#26342C]"
+                    />
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* 5B. BADGES & CERTIFICATES */}
           {adminSection === 'badgesCerts' && (
             <div className="space-y-6">
               <div className="p-4 sm:p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
@@ -4902,12 +4978,11 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 6. FULL HOMEPAGE EDITOR */}
           {adminSection === 'homepageEditor' && (
             <div className="space-y-6 text-xs">
               <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
                 <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
-                  Edit Hero, About & Contact Texts
+                  1. Edit Hero, Organizer, About & Contact Texts (EN / ML / AR)
                 </h3>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div>
@@ -4943,10 +5018,34 @@ function AdminControlCenter({
                     />
                   </div>
                   <div>
+                    <label className="block text-[#A7ADA8] mb-1">Main Theme (Malayalam)</label>
+                    <input
+                      value={settings.themeMl}
+                      onChange={(e) => setSettings({ ...settings, themeMl: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#A7ADA8] mb-1">Main Theme (Arabic)</label>
+                    <input
+                      value={settings.themeAr}
+                      onChange={(e) => setSettings({ ...settings, themeAr: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
+                  <div>
                     <label className="block text-[#A7ADA8] mb-1">Venue (English)</label>
                     <input
                       value={settings.venueEn}
                       onChange={(e) => setSettings({ ...settings, venueEn: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#A7ADA8] mb-1">Venue (Malayalam)</label>
+                    <input
+                      value={settings.venueMl}
+                      onChange={(e) => setSettings({ ...settings, venueMl: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                     />
                   </div>
@@ -4960,6 +5059,52 @@ function AdminControlCenter({
                       className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                     />
                   </div>
+                  <div>
+                    <label className="block text-[#E7E52C] mb-1">Organizer Institution (EN)</label>
+                    <input
+                      value={settings.organizerInstitutionEn || ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, organizerInstitutionEn: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#E7E52C] mb-1">Organizer Institution (ML)</label>
+                    <input
+                      value={settings.organizerInstitutionMl || ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, organizerInstitutionMl: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#A7ADA8] mb-1">Contact Email</label>
+                    <input
+                      value={settings.contactEmail}
+                      onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#A7ADA8] mb-1">Contact Phone</label>
+                    <input
+                      value={settings.contactPhone}
+                      onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[#A7ADA8] mb-1">Contact Address</label>
+                    <input
+                      value={settings.contactAddress}
+                      onChange={(e) =>
+                        setSettings({ ...settings, contactAddress: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
+                    />
+                  </div>
                 </div>
                 <button
                   onClick={() => showToast('All homepage texts saved!')}
@@ -4968,10 +5113,365 @@ function AdminControlCenter({
                   Save All Text Changes
                 </button>
               </div>
+
+              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-heading-ml text-sm font-bold text-[#00A85A]">
+                    2. Speakers & Guests (Edit / Add / Delete)
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const newSpk = {
+                        id: `SPK-${Date.now()}`,
+                        nameEn: 'New Keynote Speaker',
+                        nameMl: 'പുതിയ പ്രഭാഷകൻ',
+                        nameAr: 'متحدث جديد',
+                        roleEn: 'Guest Speaker',
+                        roleMl: 'അതിഥി പ്രഭാഷകൻ',
+                        roleAr: 'متحدث ضيف',
+                        inst: 'Institution Name'
+                      };
+                      setSpeakers([...speakers, newSpk]);
+                      await syncDoc('speakers', newSpk.id, newSpk);
+                      showToast('New speaker card saved!');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#00A85A] text-[#080A09] font-extrabold"
+                  >
+                    + Add Speaker
+                  </button>
+                </div>
+                {speakers.map((sp, idx) => (
+                  <div
+                    key={sp.id}
+                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] grid sm:grid-cols-4 gap-2 items-center"
+                  >
+                    <input
+                      value={sp.nameEn}
+                      onChange={(e) => {
+                        const copy = [...speakers];
+                        copy[idx] = { ...sp, nameEn: e.target.value };
+                        setSpeakers(copy);
+                      }}
+                      onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, nameEn: e.target.value })}
+                      placeholder="Name (EN)"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                    <input
+                      value={sp.nameMl}
+                      onChange={(e) => {
+                        const copy = [...speakers];
+                        copy[idx] = { ...sp, nameMl: e.target.value };
+                        setSpeakers(copy);
+                      }}
+                      onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, nameMl: e.target.value })}
+                      placeholder="Name (ML)"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                    <input
+                      value={sp.roleEn}
+                      onChange={(e) => {
+                        const copy = [...speakers];
+                        copy[idx] = { ...sp, roleEn: e.target.value };
+                        setSpeakers(copy);
+                      }}
+                      onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, roleEn: e.target.value })}
+                      placeholder="Role / Title"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        value={sp.inst}
+                        onChange={(e) => {
+                          const copy = [...speakers];
+                          copy[idx] = { ...sp, inst: e.target.value };
+                          setSpeakers(copy);
+                        }}
+                        onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, inst: e.target.value })}
+                        placeholder="Institution"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setSpeakers(speakers.filter((item) => item.id !== sp.id));
+                          await removeDoc('speakers', sp.id);
+                          showToast('Speaker deleted');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-heading-ml text-sm font-bold text-[#E7E52C]">
+                    3. Seminar Programme Sessions (Edit / Add / Delete)
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const newPrg = {
+                        id: `PRG-${Date.now()}`,
+                        time: '05:00 PM – 05:30 PM',
+                        titleEn: 'New Session Title',
+                        titleMl: 'പുതിയ സെഷൻ',
+                        titleAr: 'جلسة جديدة',
+                        venue: 'Main Auditorium'
+                      };
+                      setProgramme([...programme, newPrg]);
+                      await syncDoc('programme', newPrg.id, newPrg);
+                      showToast('New programme session saved!');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
+                  >
+                    + Add Session
+                  </button>
+                </div>
+                {programme.map((pr, idx) => (
+                  <div
+                    key={pr.id}
+                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] grid sm:grid-cols-4 gap-2 items-center"
+                  >
+                    <input
+                      value={pr.time}
+                      onChange={(e) => {
+                        const copy = [...programme];
+                        copy[idx] = { ...pr, time: e.target.value };
+                        setProgramme(copy);
+                      }}
+                      onBlur={(e) => syncDoc('programme', pr.id, { ...pr, time: e.target.value })}
+                      placeholder="Time Slot"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                    <input
+                      value={pr.titleEn}
+                      onChange={(e) => {
+                        const copy = [...programme];
+                        copy[idx] = { ...pr, titleEn: e.target.value };
+                        setProgramme(copy);
+                      }}
+                      onBlur={(e) => syncDoc('programme', pr.id, { ...pr, titleEn: e.target.value })}
+                      placeholder="Session Title (EN)"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                    <input
+                      value={pr.titleMl}
+                      onChange={(e) => {
+                        const copy = [...programme];
+                        copy[idx] = { ...pr, titleMl: e.target.value };
+                        setProgramme(copy);
+                      }}
+                      onBlur={(e) => syncDoc('programme', pr.id, { ...pr, titleMl: e.target.value })}
+                      placeholder="Session Title (ML)"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        value={pr.venue}
+                        onChange={(e) => {
+                          const copy = [...programme];
+                          copy[idx] = { ...pr, venue: e.target.value };
+                          setProgramme(copy);
+                        }}
+                        onBlur={(e) => syncDoc('programme', pr.id, { ...pr, venue: e.target.value })}
+                        placeholder="Venue"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setProgramme(programme.filter((item) => item.id !== pr.id));
+                          await removeDoc('programme', pr.id);
+                          showToast('Session deleted');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-heading-ml text-sm font-bold text-[#00A85A]">
+                    4. Announcements (Edit / Add / Delete)
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const newAnn = {
+                        id: `ANN-${Date.now()}`,
+                        date: new Date().toISOString().slice(0, 10),
+                        titleEn: 'New Seminar Announcement',
+                        titleMl: 'പുതിയ അറിയിപ്പ്',
+                        titleAr: 'إعلان جديد',
+                        bodyEn: 'Announcement details here...',
+                        bodyMl: 'അറിയിപ്പിന്റെ വിശദാംശങ്ങൾ...',
+                        bodyAr: 'تفاصيل الإعلان...'
+                      };
+                      setAnnouncements([newAnn, ...announcements]);
+                      await syncDoc('announcements', newAnn.id, newAnn);
+                      showToast('Announcement saved!');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#00A85A] text-[#080A09] font-extrabold"
+                  >
+                    + Add Announcement
+                  </button>
+                </div>
+                {announcements.map((ann, idx) => (
+                  <div
+                    key={ann.id}
+                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2"
+                  >
+                    <div className="grid sm:grid-cols-3 gap-2">
+                      <input
+                        value={ann.titleEn}
+                        onChange={(e) => {
+                          const copy = [...announcements];
+                          copy[idx] = { ...ann, titleEn: e.target.value };
+                          setAnnouncements(copy);
+                        }}
+                        onBlur={(e) =>
+                          syncDoc('announcements', ann.id, { ...ann, titleEn: e.target.value })
+                        }
+                        placeholder="Title (EN)"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                      />
+                      <input
+                        value={ann.titleMl}
+                        onChange={(e) => {
+                          const copy = [...announcements];
+                          copy[idx] = { ...ann, titleMl: e.target.value };
+                          setAnnouncements(copy);
+                        }}
+                        onBlur={(e) =>
+                          syncDoc('announcements', ann.id, { ...ann, titleMl: e.target.value })
+                        }
+                        placeholder="Title (ML)"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          value={ann.date}
+                          onChange={(e) => {
+                            const copy = [...announcements];
+                            copy[idx] = { ...ann, date: e.target.value };
+                            setAnnouncements(copy);
+                          }}
+                          onBlur={(e) =>
+                            syncDoc('announcements', ann.id, { ...ann, date: e.target.value })
+                          }
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setAnnouncements(announcements.filter((item) => item.id !== ann.id));
+                            await removeDoc('announcements', ann.id);
+                            showToast('Announcement deleted');
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      value={ann.bodyEn}
+                      onChange={(e) => {
+                        const copy = [...announcements];
+                        copy[idx] = { ...ann, bodyEn: e.target.value };
+                        setAnnouncements(copy);
+                      }}
+                      onBlur={(e) =>
+                        syncDoc('announcements', ann.id, { ...ann, bodyEn: e.target.value })
+                      }
+                      placeholder="Description (EN)"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-heading-ml text-sm font-bold text-[#E7E52C]">
+                    5. Frequently Asked Questions (Edit / Add / Delete)
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const newFaq = {
+                        id: `FAQ-${Date.now()}`,
+                        qEn: 'New Question?',
+                        qMl: 'പുതിയ ചോദ്യം?',
+                        qAr: 'سؤال جديد؟',
+                        aEn: 'Answer details...',
+                        aMl: 'ഉത്തരം...',
+                        aAr: 'الإجابة...'
+                      };
+                      setFaqs([...faqs, newFaq]);
+                      await syncDoc('faqs', newFaq.id, newFaq);
+                      showToast('FAQ item saved!');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
+                  >
+                    + Add FAQ
+                  </button>
+                </div>
+                {faqs.map((fq, idx) => (
+                  <div
+                    key={fq.id}
+                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2"
+                  >
+                    <div className="flex gap-2">
+                      <input
+                        value={fq.qEn}
+                        onChange={(e) => {
+                          const copy = [...faqs];
+                          copy[idx] = { ...fq, qEn: e.target.value };
+                          setFaqs(copy);
+                        }}
+                        onBlur={(e) => syncDoc('faqs', fq.id, { ...fq, qEn: e.target.value })}
+                        placeholder="Question (EN)"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setFaqs(faqs.filter((item) => item.id !== fq.id));
+                          await removeDoc('faqs', fq.id);
+                          showToast('FAQ deleted');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                    <input
+                      value={fq.aEn}
+                      onChange={(e) => {
+                        const copy = [...faqs];
+                        copy[idx] = { ...fq, aEn: e.target.value };
+                        setFaqs(copy);
+                      }}
+                      onBlur={(e) => syncDoc('faqs', fq.id, { ...fq, aEn: e.target.value })}
+                      placeholder="Answer (EN)"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
-          {/* 6B. PRESENTERS SHOWCASE */}
           {adminSection === 'presentersShowcase' && (
             <div className="space-y-6 text-xs">
               <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -5087,21 +5587,23 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 7. LOGO, POSTERS & MEDIA */}
           {adminSection === 'mediaPosters' && (
             <div className="p-4 sm:p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-5 text-xs">
               <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
                 Brand Logo & Hero 4-Second Sliding Posters
               </h3>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2">
-                  <div className="font-bold text-[#00A85A]">Upload Custom Brand Logo</div>
+                <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-3">
+                  <div className="font-bold text-[#00A85A]">
+                    Upload Custom Brand Logo (Also updates Browser Tab Icon)
+                  </div>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      showToast('Optimizing & saving brand logo...');
                       const url = await uploadFileToFirebaseStorage(file, 'media/logos');
                       await setSettings({ ...settings, customLogoUrl: url });
                       e.target.value = '';
@@ -5109,9 +5611,31 @@ function AdminControlCenter({
                     }}
                     className="w-full"
                   />
+                  {settings.customLogoUrl && (
+                    <div className="flex items-center justify-between pt-2 border-t border-[#26342C]">
+                      <img
+                        src={settings.customLogoUrl}
+                        alt="Current Brand Logo"
+                        className="w-12 h-12 rounded-xl object-cover border border-[#00A85A]"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await setSettings({ ...settings, customLogoUrl: '' });
+                          showToast('Reverted to default brand logo');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
+                      >
+                        Remove Custom Logo
+                      </button>
+                    </div>
+                  )}
                 </div>
+
                 <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2">
-                  <div className="font-bold text-[#E7E52C]">Upload Hero Slider Posters</div>
+                  <div className="font-bold text-[#E7E52C]">
+                    Upload Hero Slider Posters (Slides every 4 seconds)
+                  </div>
                   <input
                     type="file"
                     accept="image/*"
@@ -5119,6 +5643,7 @@ function AdminControlCenter({
                     onChange={async (e) => {
                       const files = Array.from(e.target.files || []);
                       if (!files.length) return;
+                      showToast(`Optimizing & uploading ${files.length} poster(s)...`);
                       const newPosterItems = await Promise.all(
                         files.map(async (file) => ({
                           id: `POSTER-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -5131,16 +5656,57 @@ function AdminControlCenter({
                         heroPosters: [...(settings.heroPosters || []), ...newPosterItems]
                       });
                       e.target.value = '';
-                      showToast('Posters added to Hero Slider!');
+                      showToast(`${newPosterItems.length} poster(s) added to Hero Slider!`);
                     }}
                     className="w-full"
                   />
                 </div>
               </div>
+
+              {Array.isArray(settings.heroPosters) && settings.heroPosters.length > 0 ? (
+                <div className="space-y-2">
+                  <div className="font-bold text-[#F5F5F0]">
+                    Active Hero Slider Posters ({settings.heroPosters.length})
+                  </div>
+                  <div className="grid sm:grid-cols-3 gap-4">
+                    {settings.heroPosters.map((p, idx) => (
+                      <div
+                        key={p.id}
+                        className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2 flex flex-col justify-between"
+                      >
+                        <img
+                          src={p.url}
+                          alt={p.title || `Poster ${idx + 1}`}
+                          className="w-full h-44 object-contain rounded-xl bg-black/40"
+                        />
+                        <div className="text-[11px] text-[#A7ADA8] truncate">
+                          {p.title || `Poster #${idx + 1}`}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await setSettings({
+                              ...settings,
+                              heroPosters: settings.heroPosters.filter((item) => item.id !== p.id)
+                            });
+                            showToast('Poster deleted from Hero Slider');
+                          }}
+                          className="w-full py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-extrabold hover:bg-red-500/30"
+                        >
+                          Delete Poster
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] text-[#A7ADA8] text-center">
+                  No posters uploaded yet. Upload 1 or more posters above to activate the 4-second Hero Slider.
+                </div>
+              )}
             </div>
           )}
 
-          {/* 8. DATES & DEADLINES */}
           {adminSection === 'deadlines' && (
             <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4 text-xs">
               <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
@@ -5186,7 +5752,6 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 9. WEBSITE OPEN/CLOSE & SEATS */}
           {adminSection === 'siteControl' && (
             <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-6 text-xs">
               <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
@@ -5225,64 +5790,223 @@ function AdminControlCenter({
                   );
                 })}
               </div>
+
+              <div className="p-5 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-heading-ml text-sm font-bold text-[#00A85A]">
+                      Total Seat Capacity & Automatic Website Closure
+                    </div>
+                    <div className="text-[#A7ADA8]">
+                      Currently Filled: <strong>{participants.length}</strong> /{' '}
+                      <strong>{settings.totalSeatCapacity || 0}</strong> Seats
+                    </div>
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-4 items-end">
+                  <div>
+                    <label className="block text-[#A7ADA8] mb-1">
+                      Total Seminar Seat Capacity (0 = Unlimited)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={settings.totalSeatCapacity ?? 250}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          totalSeatCapacity: Math.max(0, parseInt(e.target.value || '0', 10))
+                        })
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#101512] border border-[#26342C] text-sm font-bold text-[#E7E52C]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !settings.autoCloseOnSeatFull;
+                      setSettings({ ...settings, autoCloseOnSeatFull: next });
+                      showToast(
+                        next
+                          ? 'Website will automatically close when total seats are full!'
+                          : 'Auto-close on seat full disabled.'
+                      );
+                    }}
+                    className={`py-2.5 px-4 rounded-xl font-extrabold border transition-all ${
+                      settings.autoCloseOnSeatFull
+                        ? 'bg-[#E7E52C] text-[#080A09] border-[#E7E52C]'
+                        : 'bg-[#101512] text-[#A7ADA8] border-[#26342C]'
+                    }`}
+                  >
+                    Auto-Close Website When Seats Full:{' '}
+                    {settings.autoCloseOnSeatFull ? 'ENABLED' : 'DISABLED'}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
-          {/* 10. NAVBAR & ADMIN PASSWORD */}
           {adminSection === 'navbarSecurity' && (
-            <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4 text-xs">
-              <h3 className="font-heading-ml text-base font-bold text-[#00A85A]">
-                Change Admin Login Password
-              </h3>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (newAdminPasscode.trim().length < 4) {
-                    showToast('Password must be at least 4 characters.', 'error');
-                    return;
-                  }
-                  if (newAdminPasscode.trim() !== confirmAdminPasscode.trim()) {
-                    showToast('Passwords do not match!', 'error');
-                    return;
-                  }
-                  setSettings({ ...settings, adminPasscode: newAdminPasscode.trim() });
-                  setNewAdminPasscode('');
-                  setConfirmAdminPasscode('');
-                  showToast('Admin password updated!');
-                }}
-                className="grid sm:grid-cols-2 gap-4"
-              >
-                <input
-                  type="password"
-                  required
-                  minLength={4}
-                  value={newAdminPasscode}
-                  onChange={(e) => setNewAdminPasscode(e.target.value)}
-                  placeholder="New Admin Password"
-                  className="px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
-                />
-                <input
-                  type="password"
-                  required
-                  minLength={4}
-                  value={confirmAdminPasscode}
-                  onChange={(e) => setConfirmAdminPasscode(e.target.value)}
-                  placeholder="Confirm New Password"
-                  className="px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
-                />
-                <button
-                  type="submit"
-                  className="sm:col-span-2 px-6 py-2.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
+            <div className="space-y-6 text-xs">
+              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
+                <div>
+                  <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
+                    Navbar Menu Visibility Controls (Visible / Hidden)
+                  </h3>
+                  <p className="text-[#A7ADA8] mt-1">
+                    Show or hide individual navigation items in the top website header.
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {[
+                    { key: 'navHomeVisible', label: 'Home Link' },
+                    { key: 'navAboutVisible', label: 'About Link' },
+                    { key: 'navTopicsVisible', label: 'Topics Link' },
+                    { key: 'navDatesVisible', label: 'Dates Link' },
+                    { key: 'navRegisterVisible', label: 'Register Link' },
+                    { key: 'navVerifyCertVisible', label: 'Verify Cert Link' },
+                    { key: 'navLangVisible', label: 'Language Switcher' },
+                    { key: 'navAdminVisible', label: 'Admin Button' }
+                  ].map((item) => {
+                    const isVisible = settings[item.key] !== false;
+                    return (
+                      <div
+                        key={item.key}
+                        className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] flex items-center justify-between gap-2"
+                      >
+                        <span className="font-bold text-[#F5F5F0]">{item.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextVal = !isVisible;
+                            setSettings({ ...settings, [item.key]: nextVal });
+                            showToast(
+                              `${item.label} is now ${nextVal ? 'VISIBLE' : 'HIDDEN'} in Navbar`
+                            );
+                          }}
+                          className={`px-3 py-1.5 rounded-xl font-extrabold transition-all shrink-0 ${
+                            isVisible
+                              ? 'bg-[#00A85A] text-[#080A09]'
+                              : 'bg-red-500/20 border border-red-500/40 text-red-300'
+                          }`}
+                        >
+                          {isVisible ? 'Visible' : 'Hidden'}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
+                <h3 className="font-heading-ml text-base font-bold text-[#00A85A]">
+                  Change Admin Login Password
+                </h3>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (newAdminPasscode.trim().length < 4) {
+                      showToast('Password must be at least 4 characters.', 'error');
+                      return;
+                    }
+                    if (newAdminPasscode.trim() !== confirmAdminPasscode.trim()) {
+                      showToast('Passwords do not match!', 'error');
+                      return;
+                    }
+                    setSettings({ ...settings, adminPasscode: newAdminPasscode.trim() });
+                    setNewAdminPasscode('');
+                    setConfirmAdminPasscode('');
+                    showToast('Admin password updated!');
+                  }}
+                  className="grid sm:grid-cols-2 gap-4"
                 >
-                  Save New Admin Password
-                </button>
-              </form>
+                  <input
+                    type="password"
+                    required
+                    minLength={4}
+                    value={newAdminPasscode}
+                    onChange={(e) => setNewAdminPasscode(e.target.value)}
+                    placeholder="New Admin Password"
+                    className="px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={4}
+                    value={confirmAdminPasscode}
+                    onChange={(e) => setConfirmAdminPasscode(e.target.value)}
+                    placeholder="Confirm New Password"
+                    className="px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
+                  />
+                  <button
+                    type="submit"
+                    className="sm:col-span-2 px-6 py-2.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
+                  >
+                    Save New Admin Password
+                  </button>
+                </form>
+              </div>
             </div>
           )}
 
-          {/* 11. DATA CLEANUP & DELETE ZONE */}
           {adminSection === 'dataCleanup' && (
             <div className="space-y-6 text-xs">
+              <div className="p-5 rounded-3xl bg-red-500/10 border border-red-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-heading-ml text-base font-extrabold text-red-300">
+                    Data Cleanup & Demo Records Delete Zone
+                  </h3>
+                  <p className="text-[#A7ADA8] mt-1">
+                    Clear all demo data at once or delete individual Registrations, Abstracts, Topic Selections, and Certificates below.
+                  </p>
+                </div>
+                {confirmResetAllDemo ? (
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const regIds = participants.map((p) => p.regId);
+                        const absIds = abstracts.map((a) => a.abstractId);
+                        const selIds = topicSelections.map((s) => s.selectionId);
+                        const certIds = certificates.map((c) => c.certId);
+                        setParticipants([]);
+                        setAbstracts([]);
+                        setTopicSelections([]);
+                        setCertificates([]);
+                        setSelectedAbstractDrawer(null);
+                        setConfirmResetAllDemo(false);
+                        await Promise.all([
+                          ...regIds.map((id) => removeDoc('registrations', id)),
+                          ...absIds.map((id) => removeDoc('abstracts', id)),
+                          ...selIds.map((id) => removeDoc('topicSelections', id)),
+                          ...certIds.map((id) => removeDoc('certificates', id))
+                        ]);
+                        showToast('All demo registrations, abstracts, selections & certificates wiped!');
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-red-600 text-white font-extrabold"
+                    >
+                      Yes, Wipe Everything
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmResetAllDemo(false)}
+                      className="px-3 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C] font-bold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetAllDemo(true)}
+                    className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold shrink-0"
+                  >
+                    Wipe ALL Demo Data
+                  </button>
+                )}
+              </div>
+
               <div className="grid sm:grid-cols-3 gap-4">
                 <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
                   <div className="font-bold text-sm">All Registrations ({participants.length})</div>
@@ -5393,6 +6117,119 @@ function AdminControlCenter({
                     >
                       Clear All Topic Selections
                     </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
+                <div className="p-4 border-b border-[#26342C] font-heading-ml text-sm font-bold text-[#E7E52C]">
+                  Individual Registrations ({participants.length})
+                </div>
+                <div className="divide-y divide-[#26342C]">
+                  {participants.length === 0 ? (
+                    <div className="p-4 text-[#A7ADA8]">No registrations found.</div>
+                  ) : (
+                    participants.map((p) => (
+                      <div
+                        key={p.regId}
+                        className="p-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div>
+                          <span className="font-mono font-bold text-[#00A85A] mr-2">{p.regId}</span>
+                          <span className="font-bold text-[#F5F5F0]">{p.fullName}</span>
+                          <span className="text-[#A7ADA8] ml-2">({p.institution})</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setParticipants((prev) => prev.filter((item) => item.regId !== p.regId));
+                            await removeDoc('registrations', p.regId);
+                            showToast(`Removed registration ${p.regId}`);
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-300 font-bold shrink-0"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
+                <div className="p-4 border-b border-[#26342C] font-heading-ml text-sm font-bold text-[#E7E52C]">
+                  Individual Abstracts ({abstracts.length})
+                </div>
+                <div className="divide-y divide-[#26342C]">
+                  {abstracts.length === 0 ? (
+                    <div className="p-4 text-[#A7ADA8]">No abstracts found.</div>
+                  ) : (
+                    abstracts.map((abs) => (
+                      <div
+                        key={abs.abstractId}
+                        className="p-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono font-bold text-[#00A85A] mr-2">
+                            {abs.abstractId}
+                          </span>
+                          <span className="font-bold text-[#F5F5F0]">{abs.title}</span>
+                          <span className="text-[#A7ADA8] ml-2">by {abs.mainAuthor}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setAbstracts((prev) =>
+                              prev.filter((item) => item.abstractId !== abs.abstractId)
+                            );
+                            await removeDoc('abstracts', abs.abstractId);
+                            showToast(`Removed abstract ${abs.abstractId}`);
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-300 font-bold shrink-0"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
+                <div className="p-4 border-b border-[#26342C] font-heading-ml text-sm font-bold text-[#E7E52C]">
+                  Individual Topic Selections ({topicSelections.length})
+                </div>
+                <div className="divide-y divide-[#26342C]">
+                  {topicSelections.length === 0 ? (
+                    <div className="p-4 text-[#A7ADA8]">No topic selections found.</div>
+                  ) : (
+                    topicSelections.map((sel) => (
+                      <div
+                        key={sel.selectionId}
+                        className="p-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono font-bold text-[#00A85A] mr-2">
+                            {sel.selectionId}
+                          </span>
+                          <span className="font-bold text-[#F5F5F0]">{sel.participantName}</span>
+                          <span className="text-[#A7ADA8] ml-2">— {sel.topicTitleEn}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setTopicSelections((prev) =>
+                              prev.filter((item) => item.selectionId !== sel.selectionId)
+                            );
+                            await removeDoc('topicSelections', sel.selectionId);
+                            showToast(`Removed topic selection ${sel.selectionId}`);
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-300 font-bold shrink-0"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    ))
                   )}
                 </div>
               </div>
