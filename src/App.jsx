@@ -2146,7 +2146,7 @@ function PublicSeminarPortal({
     mobile: '',
     whatsapp: '',
     institution: '',
-    department: '',
+    department: 'Thafseer',
     designation: '',
     photoUrl: '',
     district: 'Malappuram',
@@ -3099,23 +3099,42 @@ function PublicSeminarPortal({
                 </div>
                 <div>
                   <label className="block font-semibold text-[#A7ADA8] mb-1">Department *</label>
-                  <input
+                  <select
                     required
                     value={regForm.department}
                     onChange={(e) => setRegForm({ ...regForm, department: e.target.value })}
-                    placeholder="Department"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C] focus:border-[#00A85A] outline-none"
-                  />
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C] focus:border-[#00A85A] outline-none text-[#F5F5F0]"
+                  >
+                    <option value="Thafseer">Thafseer</option>
+                    <option value="Fiqh">Fiqh</option>
+                    <option value="Aqeeda">Aqeeda</option>
+                    <option value="Lugha">Lugha</option>
+                    <option value="Hadees">Hadees</option>
+                  </select>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#A7ADA8] mb-1">District & State *</label>
-                  <input
+                  <label className="block font-semibold text-[#A7ADA8] mb-1">District *</label>
+                  <select
                     required
                     value={regForm.district}
                     onChange={(e) => setRegForm({ ...regForm, district: e.target.value })}
-                    placeholder="Malappuram, Kerala"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C] focus:border-[#00A85A] outline-none"
-                  />
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C] focus:border-[#00A85A] outline-none text-[#F5F5F0]"
+                  >
+                    <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+                    <option value="Kollam">Kollam</option>
+                    <option value="Pathanamthitta">Pathanamthitta</option>
+                    <option value="Alappuzha">Alappuzha</option>
+                    <option value="Kottayam">Kottayam</option>
+                    <option value="Idukki">Idukki</option>
+                    <option value="Ernakulam">Ernakulam</option>
+                    <option value="Thrissur">Thrissur</option>
+                    <option value="Palakkad">Palakkad</option>
+                    <option value="Malappuram">Malappuram</option>
+                    <option value="Kozhikode">Kozhikode</option>
+                    <option value="Wayanad">Wayanad</option>
+                    <option value="Kannur">Kannur</option>
+                    <option value="Kasaragod">Kasaragod</option>
+                  </select>
                 </div>
               </div>
 
