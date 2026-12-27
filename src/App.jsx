@@ -966,6 +966,977 @@ export default function App() {
       const base = ['artifacts', appId, 'public', 'data'];
       const unsubSettings = onSnapshot(doc(db, ...base, 'settings', 'main'), (snap) => {
         if (snap.exists()) setSettings((prev) => ({ ...prev, ...snap.data() }));
+  <!-- Embedded Latest App.jsx Source (Exact al_multaqa_academic_seminar_platform (4).tsx) -->
+  <script id="embeddedAppJsx" type="text/plain">
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  Calendar,
+  MapPin,
+  Clock,
+  Users,
+  BookOpen,
+  FileText,
+  Upload,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  ShieldCheck,
+  Search,
+  Download,
+  Printer,
+  Bell,
+  Settings,
+  LogOut,
+  LogIn,
+  ChevronRight,
+  ChevronLeft,
+  ChevronDown,
+  Award,
+  QrCode,
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  Edit3,
+  Eye,
+  Lock,
+  Power,
+  Send,
+  Menu,
+  X,
+  ArrowRight,
+  Check,
+  BarChart3,
+  Layers,
+  Globe,
+  ExternalLink,
+  RefreshCw,
+  FileCheck,
+  UserCheck,
+  Mail,
+  Phone,
+  Building2,
+  HelpCircle,
+  Camera
+} from 'lucide-react';
+import { initializeApp, getApps } from 'firebase/app';
+import {
+  getAuth,
+  signInAnonymously,
+  signInWithCustomToken,
+  onAuthStateChanged
+} from 'firebase/auth';
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  deleteDoc,
+  onSnapshot,
+  serverTimestamp
+} from 'firebase/firestore';
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  getDownloadURL
+} from 'firebase/storage';
+
+// ============================================================================
+// FIREBASE INITIALIZATION (FIRESTORE, AUTH & STORAGE)
+// ============================================================================
+const CUSTOM_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAbKzDoSVA1PMwFA9GFyoJ-aqpCoHWMIIs",
+  authDomain: "al-multaqa-2027.firebaseapp.com",
+  projectId: "al-multaqa-2027",
+  storageBucket: "al-multaqa-2027.firebasestorage.app",
+  messagingSenderId: "343554686129",
+  appId: "1:343554686129:web:ca177b72acde55a8dff690",
+  measurementId: "G-Z55EXNNGP9"
+};
+
+const rawFirebaseConfig =
+  typeof __firebase_config !== 'undefined'
+    ? JSON.parse(__firebase_config)
+    : CUSTOM_FIREBASE_CONFIG.apiKey
+    ? CUSTOM_FIREBASE_CONFIG
+    : null;
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'al-multaqa-2027';
+
+let firebaseApp = null;
+let auth = null;
+let db = null;
+let storage = null;
+
+if (rawFirebaseConfig && rawFirebaseConfig.apiKey) {
+  try {
+    firebaseApp = getApps().length ? getApps()[0] : initializeApp(rawFirebaseConfig);
+    auth = getAuth(firebaseApp);
+    db = getFirestore(firebaseApp);
+    storage = getStorage(firebaseApp);
+  } catch (err) {
+    console.warn('Firebase init fallback active:', err);
+  }
+}
+
+/**
+ * Compresses an image file into a lightweight JPEG/PNG DataURL (< 220 KB)
+ * so it saves reliably inside Firestore documents without hitting the 1MB limit
+ * or requiring Blaze Storage billing.
+ */
+function compressImageToDataUrl(file, maxWidth = 1080, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = (err) => reject(err);
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result));
+      img.onload = () => {
+        try {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const isPng = file.type === 'image/png';
+          const outUrl = isPng
+            ? canvas.toDataURL('image/png')
+            : canvas.toDataURL('image/jpeg', quality);
+          resolve(outUrl);
+        } catch (e) {
+          resolve(String(reader.result));
+        }
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Uploads any File/Blob with automatic image compression fallback when
+ * Firebase Storage is on Spark (Free) plan.
+ */
+async function uploadFileToFirebaseStorage(file, folderPath = 'uploads') {
+  if (!file) return '';
+  if (file.type && file.type.startsWith('image/')) {
+    const isAvatar = folderPath.includes('avatar') || folderPath.includes('logo');
+    return compressImageToDataUrl(file, isAvatar ? 420 : 1080, isAvatar ? 0.82 : 0.8);
+  }
+  if (storage) {
+    try {
+      const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const fileReference = storageRef(storage, `artifacts/${appId}/${folderPath}/${safeName}`);
+      const uploadPromise = uploadBytes(fileReference, file, {
+        contentType: file.type || 'application/octet-stream'
+      }).then((snapshot) => getDownloadURL(snapshot.ref));
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Storage timeout')), 4500)
+      );
+      const downloadUrl = await Promise.race([uploadPromise, timeoutPromise]);
+      return downloadUrl;
+    } catch (storageErr) {
+      console.warn('Firebase Storage fallback to DataURL:', storageErr);
+    }
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = (err) => reject(err);
+    reader.readAsDataURL(file);
+  });
+}
+
+// ============================================================================
+// DEFAULT SEED DATA (TRILINGUAL: ENGLISH, MALAYALAM, ARABIC)
+// ============================================================================
+const DEFAULT_SETTINGS = {
+  eventYear: '2027',
+  titleEn: 'AL-MULTAQA',
+  titleAr: 'الملتقى',
+  subtitleEn: 'ACADEMIC SEMINAR',
+  subtitleMl: 'അക്കാദമിക് സെമിനാർ',
+  subtitleAr: 'الندوة الأكاديمية',
+  themeEn: 'Intellectual Renaissance & Contemporary Islamic Research Methodology',
+  themeMl: 'വൈജ്ഞാനിക നവോത്ഥാനവും സമകാലിക ഇസ്‌ലാമിക ഗവേഷണ രീതിശാസ്ത്രവും',
+  themeAr: 'النهضة الفكرية ومنهجية البحث الإسلامي المعاصر',
+  eventDateStr: '2027-01-13T09:30:00+05:30',
+  eventDateDisplayEn: 'Sunday, January 13, 2027',
+  eventDateDisplayMl: '2027 ജനുവരി 13, ഞായറാഴ്ച',
+  eventDateDisplayAr: 'الأحد، ١٣ يناير ٢٠٢٧',
+  organizerInstitutionEn: 'KAMMUSOOFI MEMORIAL ISLAMIC COMPLEX THEYYOTTUCHIRA',
+  organizerInstitutionMl: 'കമ്മുസൂഫി മെമ്മോറിയൽ ഇസ്‌ലാമിക് കോംപ്ലക്സ് തെയ്യോട്ടുചിറ',
+  organizerInstitutionAr: 'مجمع كموصوفي التذكاري الإسلامي ثيوتوتشيرا',
+  venueEn: 'KMIC Auditorium, Theyyottuchira',
+  venueMl: 'കെ.എം.ഐ.സി ഓഡിറ്റോറിയം, തെയ്യോട്ടുചിറ',
+  venueAr: 'قاعة KMIC، ثيوتوتشيرا',
+  websiteOpen: true,
+  autoCloseOnSeatFull: true,
+  totalSeatCapacity: 250,
+  maintenanceMessageEn:
+    'The portal is currently closed or undergoing scheduled maintenance. Please check back shortly.',
+  maintenanceMessageMl:
+    'പോർട്ടൽ താൽക്കാലികമായി അടച്ചിട്ടിരിക്കുകയാണ്. ഉടൻ തുറക്കുന്നതാണ്.',
+  maintenanceMessageAr: 'البوابة مغلقة حالياً. يرجى العودة قريباً.',
+  registrationOpen: true,
+  regStart: '2026-11-01T09:00',
+  regEnd: '2027-01-05T23:59',
+  topicSelectionOpen: true,
+  topicStart: '2026-11-05T09:00',
+  topicEnd: '2027-01-07T23:59',
+  abstractSubmissionOpen: true,
+  abstractStart: '2026-11-10T09:00',
+  abstractEnd: '2027-01-10T23:59',
+  reviewDeadline: '2027-01-11T18:00',
+  minWords: 150,
+  maxWords: 500,
+  maxFileSizeMB: 10,
+  maxAuthors: 4,
+  customLogoUrl: '',
+  mainPosterUrl: '',
+  heroPosters: [],
+  badgeTemplateUrl: '',
+  certTemplateUrl: '',
+  badgeSectionVisible: true,
+  certificateSectionVisible: true,
+  presentersSectionVisible: true,
+  featuredPresenters: [],
+  showcaseApprovedRegIds: [],
+  badgeTagline: 'OFFICIAL DELEGATE PASS',
+  certHeading: 'CERTIFICATE OF ACADEMIC EXCELLENCE',
+  certBodyText:
+    'This is to certify that the above scholar has actively participated and presented a peer-reviewed research paper at AL-MULTAQA 2027 Academic Seminar.',
+  aboutEyebrowEn: 'ABOUT THE SEMINAR',
+  aboutEyebrowMl: 'സെമിനാർ ആമുഖം',
+  aboutEyebrowAr: 'عن الندوة',
+  aboutTitleEn: 'A Premier Forum for Scholarly Inquiry & Dialogue',
+  aboutTitleMl: 'വൈജ്ഞാനിക ഗവേഷണങ്ങളുടെ സംഗമവേദി',
+  aboutTitleAr: 'منتدى متميز للبحث العلمي والحوار الأكاديمي',
+  aboutSubtitleEn:
+    'Structured academic workflow supporting both Paper Presenters and Seminar Attendees.',
+  aboutSubtitleMl:
+    'രജിസ്ട്രേഷൻ, വിഷയം തിരഞ്ഞെടുക്കൽ, അബ്സ്ട്രാക്ട് സമർപ്പണം എന്നിവ ലളിതവും സുതാര്യവുമായ ഘട്ടങ്ങളിലൂടെ.',
+  aboutSubtitleAr: 'مسار أكاديمي منظم يدعم مقدمي الأوراق البحثية والحضور.',
+  contactEmail: 'seminar@kmictheyyottuchira.edu.in',
+  contactPhone: '+91 98470 12345',
+  contactAddress: 'KMIC Campus, Theyyottuchira, Malappuram, Kerala - 676503',
+  footerDescriptionEn:
+    'Hosted by Kammusoofi Memorial Islamic Complex Theyyottuchira — Advancing academic research and scholarly dialogue.',
+  footerDescriptionMl:
+    'കമ്മുസൂഫി മെമ്മോറിയൽ ഇസ്‌ലാമിക് കോംപ്ലക്സ് തെയ്യോട്ടുചിറ — വൈജ്ഞാനിക ഗവേഷണങ്ങളുടെ സംഗമവേദി.',
+  footerCopyright: '© 2027 AL-MULTAQA • Kammusoofi Memorial Islamic Complex Theyyottuchira. All Rights Reserved.',
+  adminPasscode: 'MULTAQA2027',
+  navHomeVisible: true,
+  navAboutVisible: true,
+  navTopicsVisible: true,
+  navDatesVisible: true,
+  navRegisterVisible: true,
+  navVerifyCertVisible: true,
+  navLangVisible: true,
+  navAdminVisible: true
+};
+
+const DEFAULT_TOPICS = [
+  {
+    id: 'TOP-01',
+    code: 'TRACK 01',
+    titleEn: 'Islamic Epistemology & Modern Social Sciences',
+    titleMl: 'ഇസ്‌ലാമിക ജ്ഞാനശാസ്ത്രവും ആധുനിക സാമൂഹിക ശാസ്ത്രങ്ങളും',
+    titleAr: 'نظرية المعرفة الإسلامية والعلوم الاجتماعية الحديثة',
+    descEn: 'Examining classical epistemic frameworks in dialogue with contemporary sociology and humanities.',
+    descMl: 'സമകാലിക സാമൂഹിക ശാസ്ത്രങ്ങളുമായി ക്ലാസിക്കൽ ജ്ഞാനശാസ്ത്ര ചട്ടക്കൂടുകളെ സംവദിക്കുന്ന പഠനങ്ങൾ.',
+    descAr: 'دراسة الأطر المعرفية الكلاسيكية في حوار مع علم الاجتماع المعاصر.',
+    guidelinesEn: 'Cite primary classical texts alongside peer-reviewed contemporary sociological literature.',
+    guidelinesMl: 'പ്രാഥമിക ക്ലാസിക്കൽ ഗ്രന്ഥങ്ങളും സമകാലിക ഗവേഷണ പ്രബന്ധങ്ങളും റഫറൻസായി നൽകുക.',
+    guidelinesAr: 'الاستشهاد بالنصوص الكلاسيكية الأساسية إلى جانب الأدبيات المعاصرة.',
+    maxSubmissions: 1,
+    deadline: '2027-01-10T23:59',
+    published: true
+  },
+  {
+    id: 'TOP-02',
+    code: 'TRACK 02',
+    titleEn: 'Maqasid al-Shariah & Sustainable Economic Ethics',
+    titleMl: 'മഖാസിദുശ്ശരീഅയും സുസ്ഥിര സാമ്പത്തിക ധാർമ്മികതയും',
+    titleAr: 'مقاصد الشريعة وأخلاقيات الاقتصاد المستدام',
+    descEn: 'Analyzing ethical finance, social welfare instruments, and sustainability through Maqasid.',
+    descMl: 'ധാർമ്മിക സാമ്പത്തിക ശാസ്ത്രം, സാമൂഹിക ക്ഷേമ സംവിധാനങ്ങൾ എന്നിവ മഖാസിദിന്റെ വെളിച്ചത്തിൽ വിശകലനം ചെയ്യുന്നു.',
+    descAr: 'تحليل التمويل الأخلاقي والرفاه الاجتماعي من منظور مقاصد الشريعة.',
+    guidelinesEn: 'Include empirical case studies or comparative policy models.',
+    guidelinesMl: 'അനുഭവവേദ്യമായ കേസ് സ്റ്റഡികളോ താരതമ്യ പഠനങ്ങളോ ഉൾപ്പെടുത്തുക.',
+    guidelinesAr: 'تضمين دراسات حالة تجريبية أو نماذج مقارنة.',
+    maxSubmissions: 1,
+    deadline: '2027-01-10T23:59',
+    published: true
+  },
+  {
+    id: 'TOP-03',
+    code: 'TRACK 03',
+    titleEn: 'Digital Humanities, AI Ethics & Manuscript Heritage',
+    titleMl: 'ഡിജിറ്റൽ ഹ്യുമാനിറ്റീസ്, എ.ഐ ധാർമ്മികത, കൈയെഴുത്തുപ്രതി പൈതൃകം',
+    titleAr: 'الإنسانيات الرقمية وأخلاقيات الذكاء الاصطناعي وتراث المخطوطات',
+    descEn: 'Preserving Islamic manuscript archives and formulating ethical frameworks for Artificial Intelligence.',
+    descMl: 'ഇസ്‌ലാമിക കൈയെഴുത്തുപ്രതി ശേഖരങ്ങളുടെ ഡിജിറ്റൽ സംരക്ഷണവും നിർമ്മിത ബുദ്ധിയുടെ ധാർമ്മിക മാനങ്ങളും.',
+    descAr: 'حفظ أرشيف المخطوطات الإسلامية وصياغة أطر أخلاقية للذكاء الاصطناعي.',
+    guidelinesEn: 'Demonstrate technical or philosophical engagement with digital tools.',
+    guidelinesMl: 'ഡിജിറ്റൽ ഉപകരണങ്ങളുടെ സാങ്കേതികമോ ദാർശനികമോ ആയ വിശകലനം ഉൾപ്പെടുത്തുക.',
+    guidelinesAr: 'إظهار التفاعل التقني أو الفلسفي مع الأدوات الرقمية.',
+    maxSubmissions: 1,
+    deadline: '2027-01-10T23:59',
+    published: true
+  },
+  {
+    id: 'TOP-04',
+    code: 'TRACK 04',
+    titleEn: 'Malabar Islamic Scholarship & Historical Literary Traditions',
+    titleMl: 'മലബാർ ഇസ്‌ലാമിക വൈജ്ഞാനിക പാരമ്പര്യവും ചരിത്ര സാഹിത്യ കൃതികളും',
+    titleAr: 'التراث العلمي الإسلامي في مليبار والتقاليد الأدبية التاريخية',
+    descEn: 'Exploring Ponnani, Theyyottuchira, and wider Malabar scholarly networks and Arabic-Malayalam literature.',
+    descMl: 'പൊന്നാനി, തെയ്യോട്ടുചിറ തുടങ്ങി മലബാറിലെ വൈജ്ഞാനിക കേന്ദ്രങ്ങളെയും അറബി-മലയാള സാഹിത്യത്തെയും കുറിച്ചുള്ള ഗവേഷണം.',
+    descAr: 'استكشاف الشبكات العلمية في مليبار والأدب العربي المليباري.',
+    guidelinesEn: 'Primary archival references or regional manuscript citations are strongly encouraged.',
+    guidelinesMl: 'പ്രാദേശിക കൈയെഴുത്തുപ്രതികളോ ചരിത്ര രേഖകളോ അവലംബമായി ഉപയോഗിക്കുക.',
+    guidelinesAr: 'يُشجع بشدة على الاستشهاد بالمخطوطات الإقليمية والمراجع الأرشيفية.',
+    maxSubmissions: 1,
+    deadline: '2027-01-10T23:59',
+    published: true
+  }
+];
+
+const DEFAULT_SPEAKERS = [
+  {
+    id: 'SPK-1',
+    nameEn: 'Dr. Sayyid Ibrahimul Khaleel Al-Bukhari',
+    nameMl: 'ഡോ. സയ്യിദ് ഇബ്രാഹീമുൽ ഖലീൽ അൽ ബുഖാരി',
+    nameAr: 'د. السيد إبراهيم الخليل البخاري',
+    roleEn: 'Keynote Speaker • Chancellor & Islamic Scholar',
+    roleMl: 'മുഖ്യപ്രഭാഷകൻ • ചാൻസലർ & ഇസ്‌ലാമിക പണ്ഡിതൻ',
+    roleAr: 'المتحدث الرئيسي • عالم إسلامي',
+    inst: 'Ma’din Academy, Malappuram'
+  },
+  {
+    id: 'SPK-2',
+    nameEn: 'Prof. Dr. Abdul Majeed Al-Qasimi',
+    nameMl: 'പ്രൊഫ. ഡോ. അബ്ദുൽ മജീദ് അൽ ഖാസിമി',
+    nameAr: 'أ.د. عبد المجيد القاسمي',
+    roleEn: 'Chair • Research Methodology & Jurisprudence',
+    roleMl: 'സെഷൻ ചെയർ • ഗവേഷണ രീതിശാസ്ത്രം & കർമ്മശാസ്ത്രം',
+    roleAr: 'رئيس الجلسة • منهجية البحث والفقه',
+    inst: 'Darul Huda Islamic University'
+  },
+  {
+    id: 'SPK-3',
+    nameEn: 'Dr. Fathima Noora K.T.',
+    nameMl: 'ഡോ. ഫാത്തിമ നൂറ കെ.ടി.',
+    nameAr: 'د. فاطمة نورا ك.ت.',
+    roleEn: 'Resource Person • Digital Humanities & AI Ethics',
+    roleMl: 'റിസോഴ്സ് പേഴ്സൺ • ഡിജിറ്റൽ ഹ്യുമാനിറ്റീസ് & എ.ഐ ധാർമ്മികത',
+    roleAr: 'خبيرة • الإنسانيات الرقمية وأخلاقيات الذكاء الاصطناعي',
+    inst: 'University of Calicut'
+  }
+];
+
+const DEFAULT_PROGRAMME = [
+  {
+    id: 'PRG-1',
+    time: '09:30 AM – 10:30 AM',
+    titleEn: 'Inaugural Session & Keynote Address',
+    titleMl: 'ഉദ്ഘാടന സമ്മേളനവും മുഖ്യപ്രഭാഷണവും',
+    titleAr: 'الجلسة الافتتاحية والكلمة الرئيسية',
+    venue: 'Main Auditorium, KMIC'
+  },
+  {
+    id: 'PRG-2',
+    time: '10:45 AM – 01:00 PM',
+    titleEn: 'Parallel Technical Paper Presentation Sessions (Tracks I & II)',
+    titleMl: 'പ്രബന്ധ അവതരണ സെഷനുകൾ (ട്രാക്ക് I & II)',
+    titleAr: 'جلسات عرض الأوراق البحثية (المساران الأول والثاني)',
+    venue: 'Seminar Hall A & B'
+  },
+  {
+    id: 'PRG-3',
+    time: '02:00 PM – 04:00 PM',
+    titleEn: 'Parallel Technical Paper Presentation Sessions (Tracks III & IV)',
+    titleMl: 'പ്രബന്ധ അവതരണ സെഷനുകൾ (ട്രാക്ക് III & IV)',
+    titleAr: 'جلسات عرض الأوراق البحثية (المساران الثالث والرابع)',
+    venue: 'Seminar Hall A & B'
+  },
+  {
+    id: 'PRG-4',
+    time: '04:15 PM – 05:00 PM',
+    titleEn: 'Valedictory Ceremony, Best Paper Awards & Certificate Distribution',
+    titleMl: 'സമാപന സമ്മേളനം, മികച്ച പ്രബന്ധ അവാർഡ് & സർട്ടിഫിക്കറ്റ് വിതരണം',
+    titleAr: 'الحفل الختامي وتوزيع الجوائز والشهادات',
+    venue: 'Main Auditorium, KMIC'
+  }
+];
+
+const DEFAULT_ANNOUNCEMENTS = [
+  {
+    id: 'ANN-1',
+    date: '2026-11-15',
+    titleEn: 'Call for Research Papers & Registration Now Open for AL-MULTAQA 2027',
+    titleMl: 'അൽ-മുൽതഖ 2027: ഗവേഷണ പ്രബന്ധങ്ങൾക്കുള്ള ക്ഷണവും രജിസ്ട്രേഷനും ആരംഭിച്ചു',
+    titleAr: 'فتح باب التسجيل وتقديم الأوراق البحثية لندوة الملتقى ٢٠٢٧',
+    bodyEn:
+      'Scholars, researchers, and postgraduate students are invited to register either as Paper Presenters or Seminar Attendees.',
+    bodyMl:
+      'ഗവേഷകർക്കും അധ്യാപകർക്കും വിദ്യാർത്ഥികൾക്കും പ്രബന്ധ അവതാരകരായോ ശ്രോതാക്കളായോ രജിസ്റ്റർ ചെയ്യാവുന്നതാണ്.',
+    bodyAr: 'ندعو الباحثين والطلاب للتسجيل كمقدمي أوراق بحثية أو كحضور في الندوة.'
+  }
+];
+
+const DEFAULT_FAQS = [
+  {
+    id: 'FAQ-1',
+    qEn: 'What is the difference between Paper Presentation and Attendee / Listener registration?',
+    qMl: 'പ്രബന്ധ അവതരണ (Paper Presentation) രജിസ്ട്രേഷനും ശ്രോതാവ് (Listener) രജിസ്ട്രേഷനും തമ്മിലുള്ള വ്യത്യാസം എന്താണ്?',
+    qAr: 'ما الفرق بين التسجيل لتقديم ورقة بحثية والتسجيل للحضور فقط؟',
+    aEn: 'Paper Presenters select a research topic, await Admin topic approval, and submit an abstract for review. Listeners receive an instant QR Seminar Pass to attend all sessions.',
+    aMl: 'പ്രബന്ധ അവതാരകർ വിഷയം തിരഞ്ഞെടുത്ത് അഡ്മിൻ അംഗീകാരത്തിന് ശേഷം അബ്സ്ട്രാക്ട് സമർപ്പിക്കണം. ശ്രോതാക്കൾക്ക് എല്ലാ സെഷനുകളിലും പങ്കെടുക്കാനുള്ള ക്യു.ആർ പാസ് ഉടൻ ലഭിക്കും.',
+    aAr: 'يختار مقدمو الأوراق موضوعاً بحثياً ويقدمون ملخصاً بعد موافقة الإدارة، بينما يحصل الحضور على بطاقة دخول فورية.'
+  },
+  {
+    id: 'FAQ-2',
+    qEn: 'When does Abstract Submission unlock for Paper Presenters?',
+    qMl: 'പ്രബന്ധ അവതാരകർക്ക് എപ്പോഴാണ് അബ്സ്ട്രാക്ട് സമർപ്പിക്കാൻ കഴിയുക?',
+    qAr: 'متى يُفتح تقديم الملخصات لمقدمي الأوراق البحثية؟',
+    aEn: 'Once you confirm your preferred topic, the Admin reviews and approves it. Immediately upon approval (within the scheduled deadline), the Abstract Submission portal unlocks.',
+    aMl: 'നിങ്ങൾ തിരഞ്ഞെടുത്ത വിഷയം അഡ്മിൻ പരിശോധിച്ചു അംഗീകരിച്ചാലുടൻ നിശ്ചിത തീയതിക്കുള്ളിൽ അബ്സ്ട്രാക്ട് സമർപ്പിക്കാനുള്ള പോർട്ടൽ തുറന്നുകിട്ടും.',
+    aAr: 'بمجرد موافقة الإدارة على الموضوع الذي اخترته، تُفتح بوابة تقديم الملخصات خلال الموعد المحدد.'
+  }
+];
+
+// ============================================================================
+// UTILITY HELPERS
+// ============================================================================
+function getStageStatus(isOpenFlag, startStr, endStr) {
+  if (!isOpenFlag) return { code: 'CLOSED', labelEn: 'Closed', labelMl: 'അടച്ചിരിക്കുന്നു', labelAr: 'مغلق' };
+  const now = new Date();
+  const start = startStr ? new Date(startStr) : null;
+  const end = endStr ? new Date(endStr) : null;
+  if (start && now < start) {
+    return { code: 'UPCOMING', labelEn: 'Upcoming', labelMl: 'ഉടൻ ആരംഭിക്കും', labelAr: 'قريباً' };
+  }
+  if (end && now > end) {
+    return { code: 'CLOSED', labelEn: 'Deadline Passed', labelMl: 'സമയപരിധി കഴിഞ്ഞു', labelAr: 'انتهى الموعد' };
+  }
+  return { code: 'OPEN', labelEn: 'Currently Open', labelMl: 'ഇപ്പോൾ തുറന്നിരിക്കുന്നു', labelAr: 'مفتوح الآن' };
+}
+
+function countWords(text) {
+  return (text || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+function getNextUniqueId(prefix, existingIds) {
+  let maxNum = 0;
+  existingIds.forEach((id) => {
+    if (typeof id === 'string' && id.startsWith(prefix)) {
+      const tail = parseInt(id.slice(prefix.length), 10);
+      if (!Number.isNaN(tail) && tail > maxNum) {
+        maxNum = tail;
+      }
+    }
+  });
+  return `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
+}
+
+// ============================================================================
+// REUSABLE ANIMATION & BRAND COMPONENTS
+// ============================================================================
+function BrandLogo({ customLogoUrl, size = 44 }) {
+  if (customLogoUrl) {
+    return (
+      <img
+        src={customLogoUrl}
+        alt="AL-MULTAQA Logo"
+        style={{ width: size, height: size }}
+        className="rounded-xl object-cover border border-[#00A85A]/50 shadow-lg shrink-0"
+      />
+    );
+  }
+  return (
+    <div
+      style={{ width: size, height: size }}
+      className="relative flex items-center justify-center rounded-xl bg-gradient-to-br from-[#078A3D] via-[#00A85A] to-[#080A09] border border-[#E7E52C]/50 shadow-[0_0_24px_rgba(0,168,90,0.45)] shrink-0"
+    >
+      <svg viewBox="0 0 64 64" className="w-7 h-7">
+        <path
+          d="M14 48V26C14 18 23 12 32 8C27 15 21 19 21 27V48H14Z"
+          fill="#E7E52C"
+        />
+        <path
+          d="M24 48V29C24 23 28 19 32 17V22C30 24 29 26 29 30V48H24Z"
+          fill="#F5F5F0"
+        />
+        <circle cx="26.5" cy="24" r="2.3" fill="#E7E52C" />
+        <path
+          d="M50 48V26C50 18 41 12 32 8C37 15 43 19 43 27V48H50Z"
+          fill="#F5F5F0"
+        />
+        <path
+          d="M40 48V29C40 23 36 19 32 17V22C34 24 35 26 35 30V48H40Z"
+          fill="#E7E52C"
+        />
+        <circle cx="37.5" cy="24" r="2.3" fill="#F5F5F0" />
+      </svg>
+    </div>
+  );
+}
+
+function TopScrollProgressBar() {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    const onScroll = () => {
+      const total = document.documentElement.scrollHeight - window.innerHeight;
+      if (total <= 0) return setProgress(0);
+      setProgress(Math.min(100, Math.max(0, (window.scrollY / total) * 100)));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <div className="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-transparent pointer-events-none">
+      <div
+        style={{ width: `${progress}%` }}
+        className="h-full bg-gradient-to-r from-[#078A3D] via-[#00A85A] to-[#E7E52C] shadow-[0_0_12px_rgba(231,229,44,0.7)] transition-[width] duration-150"
+      />
+    </div>
+  );
+}
+
+function ScrollReveal({ children, direction = 'up', delay = 0, className = '' }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.12 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const initialTransform =
+    direction === 'left'
+      ? 'translate-x-[-28px]'
+      : direction === 'right'
+      ? 'translate-x-[28px]'
+      : direction === 'scale'
+      ? 'scale-95'
+      : 'translate-y-[26px]';
+
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`transition-all duration-700 ease-out ${
+        visible ? 'opacity-100 translate-x-0 translate-y-0 scale-100' : `opacity-0 ${initialTransform}`
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function AnimatedSectionHeader({ eyebrow, title, subtitle }) {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className="text-center max-w-3xl mx-auto mb-12 space-y-3">
+      {eyebrow && (
+        <div
+          className={`inline-flex items-center px-3.5 py-1 rounded-full bg-[#078A3D]/20 border border-[#00A85A]/40 text-xs font-bold tracking-widest text-[#E7E52C] uppercase transition-all duration-700 ${
+            inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+          }`}
+        >
+          <span>{eyebrow}</span>
+        </div>
+      )}
+      <h2
+        className={`font-heading-ml text-2xl sm:text-4xl font-extrabold text-[#F5F5F0] leading-tight transition-all duration-700 delay-100 ${
+          inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+        }`}
+      >
+        {title}
+      </h2>
+      {subtitle && (
+        <p
+          className={`text-sm sm:text-base text-[#A7ADA8] leading-relaxed transition-all duration-700 delay-200 ${
+            inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+          }`}
+        >
+          {subtitle}
+        </p>
+      )}
+      <div className="flex justify-center pt-2">
+        <div
+          className={`h-[3px] rounded-full bg-gradient-to-r from-[#078A3D] via-[#00A85A] to-[#E7E52C] transition-all duration-1000 ${
+            inView ? 'w-28 opacity-100' : 'w-0 opacity-0'
+          }`}
+        />
+      </div>
+    </div>
+  );
+}
+
+function HeroInteractiveDotsCanvas() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let animationFrameId;
+    let width = 0;
+    let height = 0;
+    const mouse = { x: -9999, y: -9999, radius: 155 };
+    let dots = [];
+
+    const initDots = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = parent.clientWidth;
+      height = parent.clientHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = Math.min(115, Math.max(48, Math.floor((width * height) / 11500)));
+      dots = Array.from({ length: count }, (_, idx) => {
+        const bx = Math.random() * width;
+        const by = Math.random() * height;
+        const isGold = idx % 4 === 0;
+        return {
+          x: bx,
+          y: by,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (Math.random() - 0.5) * 0.45,
+          size: isGold ? 2.1 + Math.random() * 1.1 : 1.5 + Math.random() * 1.2,
+          color: isGold ? '#E7E52C' : '#00A85A',
+          alpha: isGold ? 0.72 : 0.62
+        };
+      });
+    };
+
+    initDots();
+
+    const handlePointerMove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+    };
+
+    const handleTouchMove = (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = e.touches[0].clientX - rect.left;
+      mouse.y = e.touches[0].clientY - rect.top;
+    };
+
+    const handlePointerLeave = () => {
+      mouse.x = -9999;
+      mouse.y = -9999;
+    };
+
+    window.addEventListener('resize', initDots);
+    window.addEventListener('mousemove', handlePointerMove, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('mouseleave', handlePointerLeave);
+
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      if (mouse.x > -1000 && mouse.y > -1000) {
+        const grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, mouse.radius);
+        grad.addColorStop(0, 'rgba(0, 168, 90, 0.14)');
+        grad.addColorStop(0.6, 'rgba(231, 229, 44, 0.05)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, mouse.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = 0; i < dots.length; i++) {
+        const d = dots[i];
+        d.x += d.vx;
+        d.y += d.vy;
+
+        if (d.x < 0) d.x = width;
+        if (d.x > width) d.x = 0;
+        if (d.y < 0) d.y = height;
+        if (d.y > height) d.y = 0;
+
+        const dx = d.x - mouse.x;
+        const dy = d.y - mouse.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < mouse.radius && dist > 0.1) {
+          const force = (mouse.radius - dist) / mouse.radius;
+          const push = force * 3.2;
+          d.x += (dx / dist) * push;
+          d.y += (dy / dist) * push;
+        }
+
+        for (let j = i + 1; j < dots.length; j++) {
+          const d2 = dots[j];
+          const gap = Math.hypot(d.x - d2.x, d.y - d2.y);
+          if (gap < 105) {
+            ctx.strokeStyle = `rgba(0, 168, 90, ${(1 - gap / 105) * 0.22})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d2.x, d2.y);
+            ctx.stroke();
+          }
+        }
+
+        if (dist < mouse.radius) {
+          ctx.strokeStyle = `rgba(231, 229, 44, ${(1 - dist / mouse.radius) * 0.38})`;
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(mouse.x, mouse.y);
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.globalAlpha = dist < mouse.radius ? 1 : d.alpha;
+        ctx.fillStyle = d.color;
+        ctx.shadowColor = d.color;
+        ctx.shadowBlur = dist < mouse.radius ? 12 : 6;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, dist < mouse.radius ? d.size * 1.45 : d.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', initDots);
+      window.removeEventListener('mousemove', handlePointerMove);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('mouseleave', handlePointerLeave);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="absolute inset-0 w-full h-full pointer-events-none z-[1]"
+    />
+  );
+}
+
+// ============================================================================
+// MAIN APPLICATION COMPONENT
+// ============================================================================
+export default function App() {
+  const [lang, setLang] = useState('en'); // 'en' | 'ml' | 'ar'
+  const [activeView, setActiveView] = useState('home'); // 'home' | 'participant' | 'admin'
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+
+  // Core Database State
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [topics, setTopics] = useState(DEFAULT_TOPICS);
+  const [speakers, setSpeakers] = useState(DEFAULT_SPEAKERS);
+  const [programme, setProgramme] = useState(DEFAULT_PROGRAMME);
+  const [announcements, setAnnouncements] = useState(DEFAULT_ANNOUNCEMENTS);
+  const [faqs, setFaqs] = useState(DEFAULT_FAQS);
+
+  const [participants, setParticipants] = useState([
+    {
+      regId: 'ALM-REG-2027-0001',
+      fullName: 'Muhammed Sinan K.P.',
+      email: 'sinan.research@example.com',
+      password: '123456',
+      mobile: '+91 98470 11223',
+      whatsapp: '+91 98470 11223',
+      institution: 'KMIC Theyyottuchira College',
+      department: 'Thafseer',
+      designation: 'Research Scholar',
+      regMode: 'PRESENTER',
+      photoUrl: '',
+      district: 'Malappuram',
+      state: 'Kerala',
+      country: 'India',
+      status: 'Confirmed',
+      createdAt: '2026-11-12T10:15:00Z'
+    }
+  ]);
+
+  const [topicSelections, setTopicSelections] = useState([
+    {
+      selectionId: 'ALM-TOP-2027-0001',
+      regId: 'ALM-REG-2027-0001',
+      participantName: 'Muhammed Sinan K.P.',
+      topicId: 'TOP-02',
+      topicCode: 'TRACK 02',
+      topicTitleEn: 'Maqasid al-Shariah & Sustainable Economic Ethics',
+      topicTitleMl: 'മഖാസിദുശ്ശരീഅയും സുസ്ഥിര സാമ്പത്തിക ധാർമ്മികതയും',
+      status: 'Approved',
+      adminNote: 'Approved for Paper Presentation.',
+      selectedAt: '2026-11-14T11:30:00Z'
+    }
+  ]);
+
+  const [abstracts, setAbstracts] = useState([
+    {
+      abstractId: 'ALM-ABS-2027-0001',
+      regId: 'ALM-REG-2027-0001',
+      selectionId: 'ALM-TOP-2027-0001',
+      topicId: 'TOP-02',
+      topicTitleEn: 'Maqasid al-Shariah & Sustainable Economic Ethics',
+      topicTitleMl: 'മഖാസിദുശ്ശരീഅയും സുസ്ഥിര സാമ്പത്തിക ധാർമ്മികതയും',
+      title: 'Ethical FinTech & Islamic Social Finance through the Lens of Maqasid al-Shariah',
+      mainAuthor: 'Muhammed Sinan K.P.',
+      coAuthors: 'Dr. Abdul Latheef M.',
+      institution: 'KMIC Theyyottuchira College',
+      department: 'Thafseer',
+      keywords: 'Maqasid al-Shariah, Islamic FinTech, Sustainable Finance, Zakat Tech',
+      content:
+        'This research paper investigates how contemporary financial technologies can be harmonized with the higher objectives of Islamic law (Maqasid al-Shariah) to promote equitable wealth distribution, eliminate speculative harm (gharar), and strengthen community-driven social finance institutions across Kerala and the wider Indian Ocean littoral.',
+      email: 'sinan.research@example.com',
+      phone: '+91 98470 11223',
+      fileName: 'Sinan_Maqasid_FinTech_2027.pdf',
+      fileSizeKB: 420,
+      fileDataUrl: '',
+      status: 'Under Review',
+      reviewerFeedback: '',
+      confidentialNote: '',
+      submittedAt: '2026-11-18T14:20:00Z'
+    }
+  ]);
+
+  const [notifications, setNotifications] = useState([
+    {
+      id: 'NOTIF-1',
+      targetRegId: 'ALL',
+      titleEn: 'Welcome to AL-MULTAQA 2027 Portal',
+      titleMl: 'അൽ-മുൽതഖ 2027 പോർട്ടലിലേക്ക് സ്വാഗതം',
+      messageEn: 'Registration is now open for Paper Presenters and Seminar Attendees.',
+      messageMl: 'പ്രബന്ധ അവതാരകർക്കും ശ്രോതാക്കൾക്കുമുള്ള രജിസ്ട്രേഷൻ ഇപ്പോൾ തുറന്നിരിക്കുന്നു.',
+      createdAt: '2026-11-10T09:00:00Z'
+    }
+  ]);
+
+  const [certificates, setCertificates] = useState([
+    {
+      certId: 'ALM-CERT-2027-0001',
+      regId: 'ALM-REG-2027-0001',
+      holderName: 'Muhammed Sinan K.P.',
+      institution: 'KMIC Theyyottuchira College',
+      type: 'Paper Presentation Certificate',
+      paperTitle: 'Ethical FinTech & Islamic Social Finance through the Lens of Maqasid al-Shariah',
+      status: 'Approved',
+      adminNote: 'Verified presentation & attendance.',
+      issuedDate: '2027-01-13'
+    }
+  ]);
+
+  // Logged-in Participant & Admin State
+  const [currentParticipant, setCurrentParticipant] = useState(null);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
+  // Modals
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [adminLoginModalOpen, setAdminLoginModalOpen] = useState(false);
+  const [certVerifyModalOpen, setCertVerifyModalOpen] = useState(false);
+  const [receiptModalData, setReceiptModalData] = useState(null);
+
+  const showToast = (msg, type = 'success') => {
+    setToast({ msg, type, id: Date.now() });
+    setTimeout(() => setToast(null), 4200);
+  };
+
+  // Dynamically update Browser Tab Favicon to match AL-MULTAQA Emblem or Custom Logo
+  useEffect(() => {
+    const defaultFaviconSvg =
+      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F6F5F0'/%3E%3Cpath d='M16 44V26C16 19 24 14 32 10C28 16 22 20 22 27V44H16Z' fill='%230B5D38'/%3E%3Cpath d='M25 48V28C25 23 29 20 32 18V23C30 24 29 26 29 29V48H25Z' fill='%230B5D38'/%3E%3Ccircle cx='27' cy='24' r='2.2' fill='%230B5D38'/%3E%3Cpath d='M48 44V26C48 19 40 14 32 10C36 16 42 20 42 27V44H48Z' fill='%23B58E38'/%3E%3Cpath d='M39 48V28C39 23 35 20 32 18V23C34 24 35 26 35 29V48H39Z' fill='%23B58E38'/%3E%3Ccircle cx='37' cy='24' r='2.2' fill='%23B58E38'/%3E%3C/svg%3E";
+    let link = document.querySelector("link[rel*='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.href = settings.customLogoUrl || defaultFaviconSvg;
+    document.title = `${settings.titleEn} ${settings.eventYear} • ${settings.subtitleEn}`;
+  }, [settings.customLogoUrl, settings.titleEn, settings.eventYear, settings.subtitleEn]);
+
+  // Scroll listener for navbar
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 36);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Firebase Auth & Firestore Real-time Sync
+  useEffect(() => {
+    if (!auth || !db) return;
+    const initAuth = async () => {
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (e) {
+        console.warn('Auth fallback:', e);
+      }
+    };
+    initAuth();
+
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      const base = ['artifacts', appId, 'public', 'data'];
+      const unsubSettings = onSnapshot(doc(db, ...base, 'settings', 'main'), (snap) => {
+        if (snap.exists()) setSettings((prev) => ({ ...prev, ...snap.data() }));
       });
       const unsubRegs = onSnapshot(collection(db, ...base, 'registrations'), (snap) => {
         if (!snap.empty) {
@@ -1051,7 +2022,7 @@ export default function App() {
     }
   };
 
-  // Topic submission count map (only non-rejected selections count)
+  // Topic submission count map (for informational analytics only; never locks topics)
   const topicCounts = useMemo(() => {
     const map = {};
     topicSelections.forEach((sel) => {
@@ -1175,6 +2146,7 @@ export default function App() {
     return newRecord;
   };
 
+  // Every presenter can select any preferred topic (even if other presenters already selected or got approved for it)
   const handleSelectTopic = async (topic) => {
     if (!currentParticipant) {
       setLoginModalOpen(true);
@@ -1202,23 +2174,6 @@ export default function App() {
         lang === 'ml'
           ? 'നിങ്ങൾ ഇതിനകം ഒരു വിഷയം തിരഞ്ഞെടുത്തിട്ടുണ്ട്.'
           : 'You have already selected a topic.',
-        'error'
-      );
-      return;
-    }
-
-    // Enforce strict 1-presenter-per-topic lock immediately upon selection (Pending OR Approved)
-    const isAlreadyReservedByAnother = topicSelections.some(
-      (s) =>
-        s.topicId === topic.id &&
-        s.status !== 'Rejected' &&
-        s.regId !== currentParticipant.regId
-    );
-    if (isAlreadyReservedByAnother) {
-      showToast(
-        lang === 'ml'
-          ? 'ഈ വിഷയം മറ്റൊരു പ്രസന്റർ ഇതിനകം തിരഞ്ഞെടുത്തിരിക്കുന്നു.'
-          : 'This topic has already been selected and reserved by another presenter.',
         'error'
       );
       return;
@@ -2154,40 +3109,7 @@ function PublicSeminarPortal({
     country: 'India'
   });
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  const [rawPhotoSrc, setRawPhotoSrc] = useState('');
-  const [photoAdjust, setPhotoAdjust] = useState({ zoom: 1, x: 0, y: 0 });
   const [selectedTopicDetail, setSelectedTopicDetail] = useState(null);
-
-  // Renders the adjusted/cropped 400x400 delegate portrait whenever Zoom or Pan changes
-  useEffect(() => {
-    if (!rawPhotoSrc) return;
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const size = 400;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#080A09';
-        ctx.fillRect(0, 0, size, size);
-
-        const baseScale = Math.max(size / img.width, size / img.height);
-        const scale = baseScale * photoAdjust.zoom;
-        const drawW = img.width * scale;
-        const drawH = img.height * scale;
-        const offsetX = (size - drawW) / 2 + (photoAdjust.x / 100) * (size * 0.6);
-        const offsetY = (size - drawH) / 2 + (photoAdjust.y / 100) * (size * 0.6);
-
-        ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
-        const finalUrl = canvas.toDataURL('image/jpeg', 0.86);
-        setRegForm((prev) => ({ ...prev, photoUrl: finalUrl }));
-      } catch (e) {
-        console.warn('Photo crop error:', e);
-      }
-    };
-    img.src = rawPhotoSrc;
-  }, [rawPhotoSrc, photoAdjust]);
 
   // Live Event Countdown
   useEffect(() => {
@@ -2277,20 +3199,6 @@ function PublicSeminarPortal({
             />
           </svg>
         </div>
-
-        {[
-          { top: '18%', left: '12%', delay: '0s' },
-          { top: '28%', left: '84%', delay: '1.5s' },
-          { top: '72%', left: '18%', delay: '2.5s' },
-          { top: '65%', left: '76%', delay: '0.8s' },
-          { top: '44%', left: '48%', delay: '3.1s' }
-        ].map((pt, i) => (
-          <span
-            key={i}
-            style={{ top: pt.top, left: pt.left, animationDelay: pt.delay }}
-            className="absolute w-2 h-2 rounded-full bg-[#E7E52C]/60 shadow-[0_0_12px_#E7E52C] animate-float pointer-events-none"
-          />
-        ))}
 
         <div className="relative z-10 max-w-7xl mx-auto w-full grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-7 space-y-5 sm:space-y-6">
@@ -2425,7 +3333,7 @@ function PublicSeminarPortal({
             </div>
           </div>
 
-          {/* Right Hero Showcase Card: Adaptive 4-Second Poster Carousel */}
+          {/* Right Hero Showcase Card */}
           <div className="lg:col-span-5">
             <div
               onMouseMove={(e) => {
@@ -2448,44 +3356,6 @@ function PublicSeminarPortal({
                     alt={uploadedPosters[posterIdx % uploadedPosters.length]?.title || 'AL-MULTAQA Poster'}
                     className="w-full h-auto object-contain block transition-all duration-700"
                   />
-
-                  {uploadedPosters.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPosterIdx(
-                            (prev) => (prev - 1 + uploadedPosters.length) % uploadedPosters.length
-                          )
-                        }
-                        className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/70 border border-white/20 text-white flex items-center justify-center hover:bg-[#00A85A] hover:text-black transition-colors"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPosterIdx((prev) => (prev + 1) % uploadedPosters.length)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/70 border border-white/20 text-white flex items-center justify-center hover:bg-[#00A85A] hover:text-black transition-colors"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-
-                      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/75 backdrop-blur-md">
-                        {uploadedPosters.map((p, i) => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => setPosterIdx(i)}
-                            className={`h-2 rounded-full transition-all ${
-                              i === posterIdx % uploadedPosters.length
-                                ? 'w-5 bg-[#E7E52C]'
-                                : 'w-2 bg-white/40'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
                 </div>
               ) : (
                 <div className="p-8 rounded-2xl bg-[#080A09] border border-[#26342C] text-center space-y-4">
@@ -2584,12 +3454,12 @@ function PublicSeminarPortal({
             },
             {
               step: '02',
-              titleEn: 'Exclusive Topic Selection & Admin Approval',
+              titleEn: 'Open Topic Selection & Admin Approval',
               titleMl: 'വിഷയം തിരഞ്ഞെടുക്കലും അഡ്മിൻ അംഗീകാരവും',
               descEn:
-                'Presenters choose an available topic. Once selected & confirmed, that topic is reserved exclusively for you.',
+                'All presenters can freely select and confirm any preferred seminar topic for Admin review.',
               descMl:
-                'അവതാരകർ വിഷയം തിരഞ്ഞെടുത്ത് സ്ഥിരീകരിക്കുന്നതോടെ ആ വിഷയം നിങ്ങൾക്കായി ഉറപ്പിക്കപ്പെടും.'
+                'എല്ലാ അവതാരകർക്കും താല്പര്യമുള്ള ഏതൊരു വിഷയവും തിരഞ്ഞെടുത്ത് അഡ്മിൻ അംഗീകാരത്തിനായി സമർപ്പിക്കാം.'
             },
             {
               step: '03',
@@ -2667,9 +3537,9 @@ function PublicSeminarPortal({
         </div>
       </section>
 
-      <!-- ====================================================================
-          4. SEMINAR TOPICS (ALL PRESENTERS CAN SELECT ANY PREFERRED TOPIC)
-      ==================================================================== -->
+      {/* ====================================================================
+          4. SEMINAR TOPICS (ALL 4 TOPICS ALWAYS VISIBLE & SELECTABLE)
+      ==================================================================== */}
       <section id="topics" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto">
         <AnimatedSectionHeader
           eyebrow="RESEARCH TRACKS"
@@ -2812,7 +3682,7 @@ function PublicSeminarPortal({
       </section>
 
       {/* ====================================================================
-          5. ONLINE REGISTRATION SECTION (PRESENTER VS LISTENER + PHOTO)
+          5. ONLINE REGISTRATION SECTION
       ==================================================================== */}
       <section id="register" className="py-20 px-4 sm:px-6 bg-[#0b0f0d] border-y border-[#26342C]">
         <div className="max-w-4xl mx-auto">
@@ -2860,7 +3730,6 @@ function PublicSeminarPortal({
               onSubmit={submitRegistrationForm}
               className="p-6 sm:p-8 rounded-3xl bg-[#101512] border border-[#26342C] shadow-2xl space-y-6"
             >
-              {/* Dual Registration Mode Selector */}
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-[#E7E52C] uppercase tracking-wider">
                   {lang === 'ml'
@@ -2918,7 +3787,6 @@ function PublicSeminarPortal({
                 </div>
               </div>
 
-              {/* Delegate Profile Photo Upload & Crop/Position Framing */}
               <div className="p-4 sm:p-5 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-4 text-xs">
                 <div className="flex flex-col sm:flex-row items-center gap-4">
                   <div className="w-20 h-20 rounded-2xl bg-[#101512] border-2 border-[#00A85A]/60 overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
@@ -2942,81 +3810,26 @@ function PublicSeminarPortal({
                       type="file"
                       accept="image/*"
                       disabled={uploadingPhoto}
-                      onChange={(e) => {
+                      onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
                         setUploadingPhoto(true);
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          setRawPhotoSrc(String(reader.result));
-                          setPhotoAdjust({ zoom: 1, x: 0, y: 0 });
+                        try {
+                          const compressedUrl = await compressImageToDataUrl(file, 420, 0.82);
+                          setRegForm((prev) => ({ ...prev, photoUrl: compressedUrl }));
+                        } finally {
                           setUploadingPhoto(false);
-                        };
-                        reader.onerror = () => setUploadingPhoto(false);
-                        reader.readAsDataURL(file);
+                        }
                       }}
                       className="text-xs text-[#A7ADA8] file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#00A85A] file:text-[#080A09] cursor-pointer"
                     />
+                    {uploadingPhoto && (
+                      <div className="text-[11px] text-[#00A85A] animate-pulse">
+                        Optimizing photo...
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                {rawPhotoSrc && (
-                  <div className="pt-3 border-t border-[#26342C] grid sm:grid-cols-3 gap-3">
-                    <div>
-                      <div className="flex justify-between text-[11px] text-[#A7ADA8] mb-1">
-                        <span>Zoom</span>
-                        <span className="text-[#E7E52C] font-bold">
-                          {Math.round(photoAdjust.zoom * 100)}%
-                        </span>
-                      </div>
-                      <input
-                        type="range"
-                        min="1"
-                        max="2.5"
-                        step="0.05"
-                        value={photoAdjust.zoom}
-                        onChange={(e) =>
-                          setPhotoAdjust({ ...photoAdjust, zoom: parseFloat(e.target.value) })
-                        }
-                        className="w-full accent-[#00A85A]"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-[11px] text-[#A7ADA8] mb-1">
-                        <span>Horizontal Position</span>
-                        <span className="text-[#E7E52C] font-bold">{photoAdjust.x}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="-50"
-                        max="50"
-                        step="1"
-                        value={photoAdjust.x}
-                        onChange={(e) =>
-                          setPhotoAdjust({ ...photoAdjust, x: parseInt(e.target.value, 10) })
-                        }
-                        className="w-full accent-[#00A85A]"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex justify-between text-[11px] text-[#A7ADA8] mb-1">
-                        <span>Vertical Position</span>
-                        <span className="text-[#E7E52C] font-bold">{photoAdjust.y}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min="-50"
-                        max="50"
-                        step="1"
-                        value={photoAdjust.y}
-                        onChange={(e) =>
-                          setPhotoAdjust({ ...photoAdjust, y: parseInt(e.target.value, 10) })
-                        }
-                        className="w-full accent-[#00A85A]"
-                      />
-                    </div>
-                  </div>
-                )}
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4 text-xs">
@@ -3157,7 +3970,6 @@ function PublicSeminarPortal({
           6. SPEAKERS, PROGRAMME, ANNOUNCEMENTS & FAQ
       ==================================================================== */}
       <section className="py-20 px-4 sm:px-6 max-w-7xl mx-auto space-y-20">
-        {/* Speakers */}
         <div>
           <AnimatedSectionHeader
             eyebrow="DISTINGUISHED PANEL"
@@ -3183,7 +3995,6 @@ function PublicSeminarPortal({
           </div>
         </div>
 
-        {/* Programme */}
         <div>
           <AnimatedSectionHeader
             eyebrow="EVENT SCHEDULE"
@@ -3208,7 +4019,6 @@ function PublicSeminarPortal({
           </div>
         </div>
 
-        {/* Announcements & FAQ */}
         <div className="grid lg:grid-cols-2 gap-8">
           <div className="space-y-4">
             <h3 className="font-heading-ml text-xl font-extrabold text-[#E7E52C]">
@@ -3262,7 +4072,7 @@ function PublicSeminarPortal({
         </div>
 
         {/* ==================================================================
-            7. APPROVED PAPER PRESENTERS SHOWCASE (REQUIRES TOPIC + ABSTRACT + ADMIN SHOWCASE APPROVAL)
+            7. APPROVED PAPER PRESENTERS SHOWCASE
         ================================================================== */}
         {settings.presentersSectionVisible !== false && (() => {
           const showcaseApprovedIds = Array.isArray(settings.showcaseApprovedRegIds)
@@ -3487,7 +4297,6 @@ function ParticipantDashboard({
 
   return (
     <div className="pt-28 pb-16 px-4 sm:px-6 max-w-6xl mx-auto space-y-6">
-      {/* Header Card */}
       <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           {participant.photoUrl && (
@@ -3540,7 +4349,6 @@ function ParticipantDashboard({
         </div>
       </div>
 
-      {/* Navigation Tabs */}
       <div className="flex overflow-x-auto no-scrollbar gap-2 pb-1">
         {[
           { id: 'overview', label: 'Overview & Status', show: true },
@@ -3564,7 +4372,6 @@ function ParticipantDashboard({
           ))}
       </div>
 
-      {/* TAB 1: OVERVIEW */}
       {tab === 'overview' && (
         <div className="grid md:grid-cols-3 gap-5">
           <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] space-y-2">
@@ -3591,7 +4398,17 @@ function ParticipantDashboard({
 
               <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] space-y-2">
                 <div className="text-xs font-bold text-[#00A85A]">Abstract Submission</div>
-                <div className="text-lg font-extrabold text-[#F5F5F0]">
+                <div
+                  className={`text-lg font-extrabold ${
+                    myAbstract?.status === 'Approved'
+                      ? 'text-[#00A85A]'
+                      : myAbstract?.status === 'Rejected'
+                      ? 'text-red-400'
+                      : myAbstract?.status === 'Revision Required'
+                      ? 'text-[#E7E52C]'
+                      : 'text-[#F5F5F0]'
+                  }`}
+                >
                   {myAbstract ? myAbstract.status : isTopicApproved ? 'Ready to Submit' : 'Locked'}
                 </div>
                 <div className="text-xs text-[#A7ADA8]">
@@ -3616,7 +4433,6 @@ function ParticipantDashboard({
         </div>
       )}
 
-      {/* TAB 2: TOPIC SELECTION */}
       {tab === 'topic' && !isListenerOnly && (
         <div className="space-y-4">
           {mySelection && (
@@ -3679,7 +4495,9 @@ function ParticipantDashboard({
             {topics
               .filter((tp) => tp.published)
               .map((tp) => {
-                const isMine = mySelection?.topicId === tp.id && mySelection?.status !== 'Rejected';
+                const isMine =
+                  mySelection?.topicId === tp.id && mySelection?.status !== 'Rejected';
+
                 return (
                   <div
                     key={tp.id}
@@ -3688,9 +4506,9 @@ function ParticipantDashboard({
                       isMine ? 'border-[#00A85A]' : 'border-[#26342C]'
                     } space-y-3`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-[#E7E52C]">{tp.code}</span>
-                      <span className="text-[11px] text-[#00A85A] font-semibold">
+                      <span className="text-[11px] font-semibold text-[#00A85A]">
                         {isMine ? 'Your Confirmed Topic ✓' : 'Click to review & confirm →'}
                       </span>
                     </div>
@@ -3719,7 +4537,6 @@ function ParticipantDashboard({
               })}
           </div>
 
-          {/* Topic Description & Explicit Confirm Modal inside Presenter Dashboard */}
           {inspectTopic && (
             <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
               <div className="max-w-lg w-full p-6 sm:p-8 rounded-3xl bg-[#101512] border-2 border-[#00A85A] space-y-4 shadow-2xl">
@@ -3763,7 +4580,7 @@ function ParticipantDashboard({
                   )}
                 </div>
                 <div className="p-3 rounded-xl bg-[#E7E52C]/10 border border-[#E7E52C]/30 text-[11px] text-[#E7E52C]">
-                  Confirming this topic reserves it under your Registration ID for Admin review. Once Admin approves & pins your topic, it is permanently locked and cannot be changed.
+                  Confirming this topic submits it under your Registration ID for Admin review. Once Admin approves your topic, it is locked and cannot be changed.
                 </div>
                 <div className="flex justify-end gap-3 pt-2">
                   <button
@@ -3771,7 +4588,7 @@ function ParticipantDashboard({
                     onClick={() => setInspectTopic(null)}
                     className="px-4 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C] text-xs font-bold"
                   >
-                    Cancel
+                    Close
                   </button>
                   <button
                     type="button"
@@ -3794,7 +4611,6 @@ function ParticipantDashboard({
         </div>
       )}
 
-      {/* TAB 3: ABSTRACT SUBMISSION */}
       {tab === 'abstract' && !isListenerOnly && (
         <div className="space-y-5">
           {!isTopicApproved ? (
@@ -3841,7 +4657,15 @@ function ParticipantDashboard({
                 </div>
                 {myAbstract && (
                   <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full bg-[#078A3D]/25 border border-[#00A85A] font-mono font-bold text-[#E7E52C]">
+                    <span
+                      className={`px-3 py-1 rounded-full border font-mono font-bold ${
+                        myAbstract.status === 'Approved'
+                          ? 'bg-[#078A3D]/25 border-[#00A85A] text-[#00A85A]'
+                          : myAbstract.status === 'Rejected'
+                          ? 'bg-red-500/15 border-red-500/50 text-red-400'
+                          : 'bg-[#078A3D]/25 border-[#00A85A] text-[#E7E52C]'
+                      }`}
+                    >
                       {myAbstract.abstractId} • {myAbstract.status}
                     </span>
                     <button
@@ -3988,60 +4812,148 @@ function ParticipantDashboard({
         </div>
       )}
 
-      {/* TAB 4: OFFICIAL BADGE & CERTIFICATE */}
       {tab === 'badge' && showBadgeCertTab && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 gap-8 items-start">
           {showBadgeCard && (
-            <div className="relative overflow-hidden p-6 rounded-3xl bg-[#101512] border-2 border-[#00A85A] text-center space-y-3 shadow-2xl">
-              {settings.badgeTemplateUrl && (
-                <img
-                  src={settings.badgeTemplateUrl}
-                  alt="Official Badge Background"
-                  className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
-                />
-              )}
-              <div className="relative z-10 space-y-2">
-                <div className="inline-block px-3 py-1 rounded-full bg-[#078A3D]/30 border border-[#00A85A]/40 text-[11px] font-bold text-[#E7E52C]">
-                  {settings.badgeTagline || 'OFFICIAL DELEGATE PASS'}
-                </div>
-                <div className="flex justify-center pt-1">
-                  {participant.photoUrl ? (
-                    <img
-                      src={participant.photoUrl}
-                      alt={participant.fullName}
-                      className="w-20 h-20 rounded-2xl object-cover border-2 border-[#E7E52C]"
-                    />
-                  ) : (
-                    <BrandLogo customLogoUrl={settings.customLogoUrl} size={52} />
-                  )}
-                </div>
-                <div className="font-arabic text-2xl text-[#E7E52C]">{settings.titleAr}</div>
-                <div className="font-heading-ml text-lg font-extrabold">{settings.titleEn}</div>
-                <div className="p-4 rounded-2xl bg-[#080A09]/90 border border-[#26342C] space-y-1">
-                  <div className="font-mono text-xs font-bold text-[#00A85A]">
-                    {participant.regId}
+            <div className="flex flex-col items-center space-y-4">
+              <div
+                id="official-delegate-pass-card"
+                className="relative w-full max-w-[390px] overflow-hidden rounded-[32px] bg-gradient-to-b from-[#0f1c15] via-[#080e0b] to-[#050806] border-2 border-[#E7E52C]/70 shadow-[0_25px_70px_rgba(0,168,90,0.28)] text-center"
+              >
+                {settings.badgeTemplateUrl && (
+                  <img
+                    src={settings.badgeTemplateUrl}
+                    alt="Official Badge Background"
+                    className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                  />
+                )}
+                <div className="absolute inset-0 islamic-pattern-bg opacity-45 pointer-events-none" />
+                <div className="relative z-10 bg-gradient-to-r from-[#064e26] via-[#078A3D] to-[#064e26] pt-3.5 pb-5 px-5 border-b border-[#E7E52C]/40">
+                  <div className="w-14 h-2.5 rounded-full bg-[#050806] border border-[#E7E52C]/50 mx-auto mb-3 shadow-inner" />
+                  <div className="flex items-center justify-between gap-2 text-left">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <BrandLogo customLogoUrl={settings.customLogoUrl} size={36} />
+                      <div className="min-w-0">
+                        <div className="font-heading-ml text-sm font-extrabold tracking-wider text-white leading-none">
+                          {settings.titleEn} {settings.eventYear}
+                        </div>
+                        <div className="text-[9px] font-bold tracking-widest text-[#E7E52C] uppercase mt-1 truncate">
+                          {settings.subtitleEn}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="font-arabic text-xl font-bold text-[#E7E52C] shrink-0 drop-shadow">
+                      {settings.titleAr}
+                    </span>
                   </div>
-                  <div className="text-base font-extrabold text-[#F5F5F0]">
-                    {participant.fullName}
-                  </div>
-                  <div className="text-xs text-[#A7ADA8]">{participant.institution}</div>
-                  <div className="inline-block mt-1 px-3 py-0.5 rounded-full bg-[#E7E52C] text-[#080A09] text-[11px] font-extrabold">
-                    {isListenerOnly ? 'ATTENDEE / LISTENER' : 'PAPER PRESENTER'}
+                  <div className="mt-2.5 pt-2 border-t border-white/15 text-[9px] font-extrabold tracking-[0.12em] text-white/90 uppercase">
+                    {settings.organizerInstitutionEn}
                   </div>
                 </div>
-                <button
-                  onClick={() => window.print()}
-                  className="mt-2 px-4 py-2 rounded-xl bg-[#00A85A] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-1.5"
-                >
-                  <Printer className="w-4 h-4" />
-                  <span>Print Official Pass</span>
-                </button>
+
+                <div className="relative z-10 px-6 pt-5 pb-6 space-y-4">
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#E7E52C]/15 border border-[#E7E52C]/50 text-[10px] font-extrabold tracking-[0.16em] text-[#E7E52C] uppercase">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00A85A] animate-pulse" />
+                    <span>{settings.badgeTagline || 'OFFICIAL DELEGATE PASS'}</span>
+                  </div>
+
+                  <div className="relative w-28 h-28 mx-auto">
+                    <div className="absolute -inset-1 rounded-[26px] bg-gradient-to-tr from-[#00A85A] via-[#E7E52C] to-[#078A3D] opacity-85 blur-[1px]" />
+                    <div className="relative w-full h-full rounded-[24px] bg-[#080A09] p-1 overflow-hidden">
+                      {participant.photoUrl ? (
+                        <img
+                          src={participant.photoUrl}
+                          alt={participant.fullName}
+                          className="w-full h-full rounded-[20px] object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full rounded-[20px] bg-gradient-to-br from-[#0c1a13] to-[#080A09] flex items-center justify-center font-heading-ml text-2xl font-extrabold text-[#E7E52C]">
+                          {(participant.fullName || 'DL').slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#00A85A] border-2 border-[#080A09] flex items-center justify-center text-[#080A09] shadow-lg">
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <h3 className="font-heading-ml text-2xl font-extrabold text-[#F5F5F0] tracking-tight capitalize">
+                      {participant.fullName}
+                    </h3>
+                    <div className="text-xs font-bold text-[#00A85A] uppercase tracking-wide">
+                      {participant.institution}
+                    </div>
+                    {participant.department && (
+                      <div className="text-[11px] text-[#A7ADA8]">{participant.department}</div>
+                    )}
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[#0b130f]/95 border border-[#26342C] space-y-2">
+                    <div className="inline-block px-4 py-1 rounded-full bg-gradient-to-r from-[#E7E52C] to-[#d4d21f] text-[#080A09] text-[11px] font-extrabold tracking-wider uppercase shadow">
+                      {isListenerOnly ? 'ATTENDEE / LISTENER' : 'PAPER PRESENTER'}
+                    </div>
+                    {!isListenerOnly && mySelection && (
+                      <div className="pt-1.5 border-t border-[#26342C]/80 text-[11px] space-y-0.5">
+                        <div className="font-bold text-[#00A85A] uppercase tracking-wider text-[9px]">
+                          {mySelection.topicCode} • {mySelection.status}
+                        </div>
+                        <div className="text-[#F5F5F0]/90 font-semibold line-clamp-2">
+                          {mySelection.topicTitleEn}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-[10px] text-left">
+                    <div className="p-2.5 rounded-xl bg-[#080A09]/90 border border-[#26342C]">
+                      <div className="text-[#A7ADA8] uppercase font-bold text-[8px]">DATE</div>
+                      <div className="text-[#F5F5F0] font-bold mt-0.5 truncate">
+                        {settings.eventDateDisplayEn}
+                      </div>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-[#080A09]/90 border border-[#26342C]">
+                      <div className="text-[#A7ADA8] uppercase font-bold text-[8px]">VENUE</div>
+                      <div className="text-[#F5F5F0] font-bold mt-0.5 truncate">
+                        {settings.venueEn}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-dashed border-[#26342C] flex items-center justify-between gap-3">
+                    <div className="text-left">
+                      <div className="text-[9px] font-bold tracking-widest text-[#A7ADA8] uppercase">
+                        DELEGATE ID
+                      </div>
+                      <div className="font-mono text-sm font-extrabold text-[#E7E52C] tracking-wider">
+                        {participant.regId}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-[2px] h-8 px-2.5 py-1.5 rounded-lg bg-[#F5F5F0]">
+                      {[2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 2, 1, 3, 1, 2].map((w, idx) => (
+                        <span
+                          key={idx}
+                          style={{ width: `${w}px` }}
+                          className="h-full bg-[#080A09] inline-block"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              <button
+                onClick={() => window.print()}
+                className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#078A3D] to-[#00A85A] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-2 shadow-lg hover:brightness-110 transition-all"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print / Save Official VIP Pass</span>
+              </button>
             </div>
           )}
 
           {showCertCard && (
-            <div className="relative overflow-hidden p-6 rounded-3xl bg-[#101512] border-2 border-[#E7E52C]/60 text-center space-y-3 shadow-2xl flex flex-col justify-center">
+            <div className="relative overflow-hidden p-6 sm:p-8 rounded-[32px] bg-gradient-to-b from-[#111914] to-[#080A09] border-2 border-[#E7E52C]/60 text-center space-y-4 shadow-2xl flex flex-col justify-center min-h-[420px]">
               {settings.certTemplateUrl && (
                 <img
                   src={settings.certTemplateUrl}
@@ -4049,35 +4961,38 @@ function ParticipantDashboard({
                   className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
                 />
               )}
-              <div className="relative z-10 space-y-2.5">
-                <div className="text-xs font-bold tracking-widest text-[#00A85A]">
-                  {settings.certHeading || 'CERTIFICATE OF ACADEMIC EXCELLENCE'}
+              <div className="relative z-10 space-y-3">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#E7E52C]/15 border border-[#E7E52C]/40 text-[10px] font-extrabold tracking-widest text-[#E7E52C]">
+                  <Award className="w-3.5 h-3.5" />
+                  <span>{settings.certHeading || 'CERTIFICATE OF ACADEMIC EXCELLENCE'}</span>
                 </div>
                 {myCert && myCert.status === 'Approved' ? (
                   <>
-                    <div className="font-mono text-xs text-[#E7E52C] font-bold">
+                    <div className="font-mono text-xs text-[#00A85A] font-bold">
                       Verification ID: {myCert.certId}
                     </div>
-                    <div className="text-lg font-extrabold text-[#F5F5F0]">
+                    <div className="font-heading-ml text-2xl font-extrabold text-[#F5F5F0] capitalize">
                       {participant.fullName}
                     </div>
-                    <div className="text-xs text-[#C8B85B]">{participant.institution}</div>
+                    <div className="text-xs font-bold text-[#C8B85B]">{participant.institution}</div>
                     {myAbstract && (
-                      <div className="text-xs text-[#00A85A]">Paper: “{myAbstract.title}”</div>
+                      <div className="p-3 rounded-xl bg-[#080A09]/80 border border-[#26342C] text-xs text-[#00A85A]">
+                        Paper: “{myAbstract.title}”
+                      </div>
                     )}
                     <p className="text-xs text-[#A7ADA8] leading-relaxed">
                       {settings.certBodyText}
                     </p>
                     <button
                       onClick={() => window.print()}
-                      className="mt-2 px-4 py-2 rounded-xl bg-[#E7E52C] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-1.5"
+                      className="mt-2 px-5 py-2.5 rounded-xl bg-[#E7E52C] text-[#080A09] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg"
                     >
                       <Award className="w-4 h-4" />
                       <span>Print / Save Certificate</span>
                     </button>
                   </>
                 ) : (
-                  <div className="p-4 rounded-2xl bg-[#080A09]/90 border border-[#26342C] text-xs text-[#A7ADA8]">
+                  <div className="p-5 rounded-2xl bg-[#080A09]/90 border border-[#26342C] text-xs text-[#A7ADA8] leading-relaxed">
                     {myCert?.status === 'Rejected'
                       ? `Certificate Status: Rejected (${myCert.adminNote || 'Contact Admin'})`
                       : 'Your official certificate will unlock here once approved by the Admin.'}
@@ -4152,23 +5067,8 @@ function AdminControlCenter({
     maxSubmissions: 1
   });
 
+  // Admin can approve multiple presenters under the same topic
   const handleTopicDecision = async (sel, decision) => {
-    if (decision === 'Approved') {
-      const alreadyApprovedOther = topicSelections.find(
-        (item) =>
-          item.topicId === sel.topicId &&
-          item.status === 'Approved' &&
-          item.selectionId !== sel.selectionId
-      );
-      if (alreadyApprovedOther) {
-        showToast(
-          `Cannot approve: This topic is already approved & pinned for ${alreadyApprovedOther.participantName} (${alreadyApprovedOther.regId}).`,
-          'error'
-        );
-        return;
-      }
-    }
-
     const note = topicNoteById[sel.selectionId] ?? sel.adminNote ?? '';
     const updated = { ...sel, status: decision, adminNote: note };
     setTopicSelections((prev) =>
@@ -4228,7 +5128,6 @@ function AdminControlCenter({
     showToast(`Certificate for ${participant.fullName} marked as ${statusDecision}`);
   };
 
-  // Export All Registration Data to CSV / Excel
   const handleExportRegistrationsCSV = () => {
     if (participants.length === 0) {
       showToast('No registration records to export.', 'error');
@@ -4243,7 +5142,7 @@ function AdminControlCenter({
       'WhatsApp',
       'Institution',
       'Department',
-      'District & State',
+      'District',
       'Status',
       'Selected Topic',
       'Topic Status',
@@ -4314,7 +5213,6 @@ function AdminControlCenter({
 
   return (
     <div className="pt-24 pb-16 px-3 sm:px-6 max-w-7xl mx-auto space-y-6 overflow-x-hidden">
-      {/* Admin Top Header */}
       <div className="p-4 sm:p-5 rounded-3xl bg-[#101512] border border-[#E7E52C]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="text-[11px] sm:text-xs font-bold tracking-widest text-[#E7E52C] uppercase">
@@ -4390,7 +5288,7 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 2. TOPIC APPROVALS (CLEAN APPROVAL QUEUE — DELETIONS IN DATA CLEANUP TAB) */}
+          {/* 2. TOPIC APPROVALS */}
           {adminSection === 'topicApprovals' && (
             <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
               <div className="p-5 border-b border-[#26342C] flex flex-wrap items-center justify-between gap-2">
@@ -4398,7 +5296,7 @@ function AdminControlCenter({
                   Presenter Topic Selections ({topicSelections.length})
                 </h3>
                 <span className="text-[11px] text-[#A7ADA8]">
-                  Approving permanently locks the topic for that presenter.
+                  Multiple presenters can be approved under any topic.
                 </span>
               </div>
               <div className="divide-y divide-[#26342C]">
@@ -4450,7 +5348,7 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 3. ABSTRACT REVIEW & DOWNLOAD (CLEAN REVIEW QUEUE — DELETIONS IN DATA CLEANUP TAB) */}
+          {/* 3. ABSTRACT REVIEW & DOWNLOAD */}
           {adminSection === 'abstracts' && (
             <div className="space-y-4">
               <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
@@ -4483,7 +5381,15 @@ function AdminControlCenter({
                             <span className="font-mono font-bold text-[#00A85A]">
                               {abs.abstractId}
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#080A09] border border-[#26342C] font-bold text-[#E7E52C]">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full bg-[#080A09] border font-bold ${
+                                abs.status === 'Approved'
+                                  ? 'border-[#00A85A]/50 text-[#00A85A]'
+                                  : abs.status === 'Rejected'
+                                  ? 'border-red-500/50 text-red-400'
+                                  : 'border-[#26342C] text-[#E7E52C]'
+                              }`}
+                            >
                               {abs.status}
                             </span>
                           </div>
@@ -4516,7 +5422,6 @@ function AdminControlCenter({
                 </div>
               </div>
 
-              {/* Abstract Review Drawer */}
               {selectedAbstractDrawer && (
                 <div className="p-6 rounded-3xl bg-[#101512] border-2 border-[#00A85A] space-y-4">
                   <div className="flex items-center justify-between">
@@ -4576,7 +5481,7 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 4. REGISTRATIONS (WITH PHOTO DOWNLOAD & CSV EXPORT — DELETIONS IN DATA CLEANUP TAB) */}
+          {/* 4. REGISTRATIONS */}
           {adminSection === 'registrations' && (
             <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
               <div className="p-5 border-b border-[#26342C] flex flex-wrap items-center justify-between gap-3">
@@ -4618,7 +5523,7 @@ function AdminControlCenter({
                           {p.fullName}
                         </div>
                         <div className="text-[#A7ADA8] truncate">
-                          {p.institution} • {p.department} • {p.email} • {p.mobile}
+                          {p.institution} • {p.department} • {p.district} • {p.email} • {p.mobile}
                         </div>
                       </div>
                     </div>
@@ -4755,7 +5660,7 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 5B. OFFICIAL BADGE & CERTIFICATE CLONE STUDIO + VISIBILITY CONTROLS */}
+          {/* 5B. BADGES & CERTIFICATES */}
           {adminSection === 'badgesCerts' && (
             <div className="space-y-6">
               <div className="p-4 sm:p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
@@ -4781,7 +5686,6 @@ function AdminControlCenter({
                   </select>
                 </div>
 
-                {/* Visible / Invisible Controls for Badge & Certificate */}
                 <div className="grid sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] flex items-center justify-between gap-2">
                     <div>
@@ -4827,132 +5731,8 @@ function AdminControlCenter({
                     </button>
                   </div>
                 </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2.5">
-                    <label className="block text-xs font-bold text-[#00A85A]">
-                      1. Upload Official Badge Background Image
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        showToast('Uploading badge template...');
-                        const url = await uploadFileToFirebaseStorage(file, 'templates/badges');
-                        setSettings({ ...settings, badgeTemplateUrl: url });
-                        showToast('Official Badge Template Applied!');
-                      }}
-                      className="w-full text-xs text-[#A7ADA8]"
-                    />
-                    <input
-                      value={settings.badgeTagline || ''}
-                      onChange={(e) => setSettings({ ...settings, badgeTagline: e.target.value })}
-                      placeholder="Badge Header Tagline"
-                      className="w-full px-3 py-2 rounded-xl bg-[#101512] border border-[#26342C] text-xs"
-                    />
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2.5">
-                    <label className="block text-xs font-bold text-[#E7E52C]">
-                      2. Upload Official Certificate Background Image
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        showToast('Uploading certificate template...');
-                        const url = await uploadFileToFirebaseStorage(file, 'templates/certs');
-                        setSettings({ ...settings, certTemplateUrl: url });
-                        showToast('Official Certificate Template Applied!');
-                      }}
-                      className="w-full text-xs text-[#A7ADA8]"
-                    />
-                    <input
-                      value={settings.certHeading || ''}
-                      onChange={(e) => setSettings({ ...settings, certHeading: e.target.value })}
-                      placeholder="Certificate Main Title"
-                      className="w-full px-3 py-2 rounded-xl bg-[#101512] border border-[#26342C] text-xs"
-                    />
-                  </div>
-                </div>
-
-                {/* Live Auto-Populated Preview Cards */}
-                {(() => {
-                  const previewP =
-                    participants.find((p) => p.regId === previewParticipantId) || participants[0];
-                  const previewAbs = abstracts.find((a) => a.regId === previewP?.regId);
-                  if (!previewP) return null;
-                  return (
-                    <div className="grid md:grid-cols-2 gap-4 pt-2">
-                      <div className="relative overflow-hidden p-5 rounded-2xl bg-[#080A09] border-2 border-[#00A85A]/60 text-center space-y-2">
-                        {settings.badgeTemplateUrl && (
-                          <img
-                            src={settings.badgeTemplateUrl}
-                            alt="Badge Clone"
-                            className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
-                          />
-                        )}
-                        <div className="relative z-10 space-y-1.5">
-                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#078A3D]/30 text-[10px] font-bold text-[#E7E52C]">
-                            {settings.badgeTagline || 'OFFICIAL DELEGATE PASS'}
-                          </span>
-                          <div className="flex justify-center">
-                            <BrandLogo customLogoUrl={settings.customLogoUrl} size={42} />
-                          </div>
-                          <div className="font-arabic text-xl text-[#E7E52C]">{settings.titleAr}</div>
-                          <div className="font-mono text-xs text-[#00A85A] font-bold">
-                            {previewP.regId}
-                          </div>
-                          <div className="text-base font-extrabold text-[#F5F5F0]">
-                            {previewP.fullName}
-                          </div>
-                          <div className="text-xs text-[#A7ADA8]">{previewP.institution}</div>
-                          <div className="inline-block px-3 py-0.5 rounded-full bg-[#E7E52C] text-[#080A09] text-[11px] font-extrabold">
-                            {previewP.regMode === 'LISTENER' ? 'LISTENER' : 'PRESENTER'}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="relative overflow-hidden p-5 rounded-2xl bg-[#080A09] border-2 border-[#E7E52C]/60 text-center space-y-2">
-                        {settings.certTemplateUrl && (
-                          <img
-                            src={settings.certTemplateUrl}
-                            alt="Certificate Clone"
-                            className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
-                          />
-                        )}
-                        <div className="relative z-10 space-y-1.5">
-                          <div className="text-[10px] font-bold tracking-widest text-[#00A85A]">
-                            {settings.certHeading || 'CERTIFICATE OF ACADEMIC EXCELLENCE'}
-                          </div>
-                          <div className="font-heading-ml text-base font-extrabold text-[#F5F5F0]">
-                            {settings.titleEn} {settings.eventYear}
-                          </div>
-                          <p className="text-[11px] text-[#A7ADA8]">Awarded to</p>
-                          <div className="text-lg font-extrabold text-[#E7E52C]">
-                            {previewP.fullName}
-                          </div>
-                          <div className="text-xs text-[#C8B85B]">{previewP.institution}</div>
-                          {previewAbs && (
-                            <div className="text-[11px] text-[#00A85A] line-clamp-1">
-                              Paper: “{previewAbs.title}”
-                            </div>
-                          )}
-                          <p className="text-[11px] text-[#A7ADA8] line-clamp-2">
-                            {settings.certBodyText}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
 
-              {/* Participant Certificate Approval / Rejection Queue */}
               <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
                 <div className="p-5 border-b border-[#26342C]">
                   <h4 className="font-heading-ml text-base font-bold text-[#F5F5F0]">
@@ -5029,7 +5809,7 @@ function AdminControlCenter({
             <div className="space-y-6 text-xs">
               <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
                 <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
-                  1. Edit Hero, About & Contact Texts (EN / ML / AR)
+                  Edit Hero, About & Contact Texts
                 </h3>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div>
@@ -5065,34 +5845,10 @@ function AdminControlCenter({
                     />
                   </div>
                   <div>
-                    <label className="block text-[#A7ADA8] mb-1">Main Theme (Malayalam)</label>
-                    <input
-                      value={settings.themeMl}
-                      onChange={(e) => setSettings({ ...settings, themeMl: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">Main Theme (Arabic)</label>
-                    <input
-                      value={settings.themeAr}
-                      onChange={(e) => setSettings({ ...settings, themeAr: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
                     <label className="block text-[#A7ADA8] mb-1">Venue (English)</label>
                     <input
                       value={settings.venueEn}
                       onChange={(e) => setSettings({ ...settings, venueEn: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">Venue (Malayalam)</label>
-                    <input
-                      value={settings.venueMl}
-                      onChange={(e) => setSettings({ ...settings, venueMl: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                     />
                   </div>
@@ -5106,56 +5862,6 @@ function AdminControlCenter({
                       className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                     />
                   </div>
-                  <div>
-                    <label className="block text-[#E7E52C] mb-1">
-                      Organizer Institution Name (EN)
-                    </label>
-                    <input
-                      value={settings.organizerInstitutionEn || ''}
-                      onChange={(e) =>
-                        setSettings({ ...settings, organizerInstitutionEn: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#E7E52C] mb-1">
-                      Organizer Institution Name (ML)
-                    </label>
-                    <input
-                      value={settings.organizerInstitutionMl || ''}
-                      onChange={(e) =>
-                        setSettings({ ...settings, organizerInstitutionMl: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">Contact Email</label>
-                    <input
-                      value={settings.contactEmail}
-                      onChange={(e) => setSettings({ ...settings, contactEmail: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">Contact Phone</label>
-                    <input
-                      value={settings.contactPhone}
-                      onChange={(e) => setSettings({ ...settings, contactPhone: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[#A7ADA8] mb-1">Contact Address</label>
-                    <input
-                      value={settings.contactAddress}
-                      onChange={(e) =>
-                        setSettings({ ...settings, contactAddress: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
                 </div>
                 <button
                   onClick={() => showToast('All homepage texts saved!')}
@@ -5164,380 +5870,19 @@ function AdminControlCenter({
                   Save All Text Changes
                 </button>
               </div>
-
-              {/* Speakers Inline Edit / Add / Delete */}
-              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-heading-ml text-sm font-bold text-[#00A85A]">
-                    2. Speakers & Guests (Edit / Add / Delete)
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const newSpk = {
-                        id: `SPK-${Date.now()}`,
-                        nameEn: 'New Keynote Speaker',
-                        nameMl: 'പുതിയ പ്രഭാഷകൻ',
-                        nameAr: 'متحدث جديد',
-                        roleEn: 'Guest Speaker',
-                        roleMl: 'അതിഥി പ്രഭാഷകൻ',
-                        roleAr: 'متحدث ضيف',
-                        inst: 'Institution Name'
-                      };
-                      setSpeakers([...speakers, newSpk]);
-                      await syncDoc('speakers', newSpk.id, newSpk);
-                      showToast('New speaker card saved!');
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-[#00A85A] text-[#080A09] font-extrabold"
-                  >
-                    + Add Speaker
-                  </button>
-                </div>
-                {speakers.map((sp, idx) => (
-                  <div
-                    key={sp.id}
-                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] grid sm:grid-cols-4 gap-2 items-center"
-                  >
-                    <input
-                      value={sp.nameEn}
-                      onChange={(e) => {
-                        const copy = [...speakers];
-                        copy[idx] = { ...sp, nameEn: e.target.value };
-                        setSpeakers(copy);
-                      }}
-                      onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, nameEn: e.target.value })}
-                      placeholder="Name (EN)"
-                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                    <input
-                      value={sp.nameMl}
-                      onChange={(e) => {
-                        const copy = [...speakers];
-                        copy[idx] = { ...sp, nameMl: e.target.value };
-                        setSpeakers(copy);
-                      }}
-                      onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, nameMl: e.target.value })}
-                      placeholder="Name (ML)"
-                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                    <input
-                      value={sp.roleEn}
-                      onChange={(e) => {
-                        const copy = [...speakers];
-                        copy[idx] = { ...sp, roleEn: e.target.value };
-                        setSpeakers(copy);
-                      }}
-                      onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, roleEn: e.target.value })}
-                      placeholder="Role / Title"
-                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                    <div className="flex gap-2">
-                      <input
-                        value={sp.inst}
-                        onChange={(e) => {
-                          const copy = [...speakers];
-                          copy[idx] = { ...sp, inst: e.target.value };
-                          setSpeakers(copy);
-                        }}
-                        onBlur={(e) => syncDoc('speakers', sp.id, { ...sp, inst: e.target.value })}
-                        placeholder="Institution"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setSpeakers(speakers.filter((item) => item.id !== sp.id));
-                          await removeDoc('speakers', sp.id);
-                          showToast('Speaker deleted');
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Programme Schedule Edit / Add / Delete */}
-              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-heading-ml text-sm font-bold text-[#E7E52C]">
-                    3. Seminar Programme Sessions (Edit / Add / Delete)
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const newPrg = {
-                        id: `PRG-${Date.now()}`,
-                        time: '05:00 PM – 05:30 PM',
-                        titleEn: 'New Session Title',
-                        titleMl: 'പുതിയ സെഷൻ',
-                        titleAr: 'جلسة جديدة',
-                        venue: 'Main Auditorium'
-                      };
-                      setProgramme([...programme, newPrg]);
-                      await syncDoc('programme', newPrg.id, newPrg);
-                      showToast('New programme session saved!');
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
-                  >
-                    + Add Session
-                  </button>
-                </div>
-                {programme.map((pr, idx) => (
-                  <div
-                    key={pr.id}
-                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] grid sm:grid-cols-4 gap-2 items-center"
-                  >
-                    <input
-                      value={pr.time}
-                      onChange={(e) => {
-                        const copy = [...programme];
-                        copy[idx] = { ...pr, time: e.target.value };
-                        setProgramme(copy);
-                      }}
-                      onBlur={(e) => syncDoc('programme', pr.id, { ...pr, time: e.target.value })}
-                      placeholder="Time Slot"
-                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                    <input
-                      value={pr.titleEn}
-                      onChange={(e) => {
-                        const copy = [...programme];
-                        copy[idx] = { ...pr, titleEn: e.target.value };
-                        setProgramme(copy);
-                      }}
-                      onBlur={(e) => syncDoc('programme', pr.id, { ...pr, titleEn: e.target.value })}
-                      placeholder="Session Title (EN)"
-                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                    <input
-                      value={pr.titleMl}
-                      onChange={(e) => {
-                        const copy = [...programme];
-                        copy[idx] = { ...pr, titleMl: e.target.value };
-                        setProgramme(copy);
-                      }}
-                      onBlur={(e) => syncDoc('programme', pr.id, { ...pr, titleMl: e.target.value })}
-                      placeholder="Session Title (ML)"
-                      className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                    <div className="flex gap-2">
-                      <input
-                        value={pr.venue}
-                        onChange={(e) => {
-                          const copy = [...programme];
-                          copy[idx] = { ...pr, venue: e.target.value };
-                          setProgramme(copy);
-                        }}
-                        onBlur={(e) => syncDoc('programme', pr.id, { ...pr, venue: e.target.value })}
-                        placeholder="Venue"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setProgramme(programme.filter((item) => item.id !== pr.id));
-                          await removeDoc('programme', pr.id);
-                          showToast('Session deleted');
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Announcements Edit / Add / Delete */}
-              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-heading-ml text-sm font-bold text-[#00A85A]">
-                    4. Announcements (Edit / Add / Delete)
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const newAnn = {
-                        id: `ANN-${Date.now()}`,
-                        date: new Date().toISOString().slice(0, 10),
-                        titleEn: 'New Seminar Announcement',
-                        titleMl: 'പുതിയ അറിയിപ്പ്',
-                        titleAr: 'إعلان جديد',
-                        bodyEn: 'Announcement details here...',
-                        bodyMl: 'അറിയിപ്പിന്റെ വിശദാംശങ്ങൾ...',
-                        bodyAr: 'تفاصيل الإعلان...'
-                      };
-                      setAnnouncements([newAnn, ...announcements]);
-                      await syncDoc('announcements', newAnn.id, newAnn);
-                      showToast('Announcement saved!');
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-[#00A85A] text-[#080A09] font-extrabold"
-                  >
-                    + Add Announcement
-                  </button>
-                </div>
-                {announcements.map((ann, idx) => (
-                  <div
-                    key={ann.id}
-                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2"
-                  >
-                    <div className="grid sm:grid-cols-3 gap-2">
-                      <input
-                        value={ann.titleEn}
-                        onChange={(e) => {
-                          const copy = [...announcements];
-                          copy[idx] = { ...ann, titleEn: e.target.value };
-                          setAnnouncements(copy);
-                        }}
-                        onBlur={(e) =>
-                          syncDoc('announcements', ann.id, { ...ann, titleEn: e.target.value })
-                        }
-                        placeholder="Title (EN)"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <input
-                        value={ann.titleMl}
-                        onChange={(e) => {
-                          const copy = [...announcements];
-                          copy[idx] = { ...ann, titleMl: e.target.value };
-                          setAnnouncements(copy);
-                        }}
-                        onBlur={(e) =>
-                          syncDoc('announcements', ann.id, { ...ann, titleMl: e.target.value })
-                        }
-                        placeholder="Title (ML)"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <div className="flex gap-2">
-                        <input
-                          value={ann.date}
-                          onChange={(e) => {
-                            const copy = [...announcements];
-                            copy[idx] = { ...ann, date: e.target.value };
-                            setAnnouncements(copy);
-                          }}
-                          onBlur={(e) =>
-                            syncDoc('announcements', ann.id, { ...ann, date: e.target.value })
-                          }
-                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                        />
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            setAnnouncements(announcements.filter((item) => item.id !== ann.id));
-                            await removeDoc('announcements', ann.id);
-                            showToast('Announcement deleted');
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                    <input
-                      value={ann.bodyEn}
-                      onChange={(e) => {
-                        const copy = [...announcements];
-                        copy[idx] = { ...ann, bodyEn: e.target.value };
-                        setAnnouncements(copy);
-                      }}
-                      onBlur={(e) =>
-                        syncDoc('announcements', ann.id, { ...ann, bodyEn: e.target.value })
-                      }
-                      placeholder="Description (EN)"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* FAQs Edit / Add / Delete */}
-              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-heading-ml text-sm font-bold text-[#E7E52C]">
-                    5. Frequently Asked Questions (Edit / Add / Delete)
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const newFaq = {
-                        id: `FAQ-${Date.now()}`,
-                        qEn: 'New Question?',
-                        qMl: 'പുതിയ ചോദ്യം?',
-                        qAr: 'سؤال جديد؟',
-                        aEn: 'Answer details...',
-                        aMl: 'ഉത്തരം...',
-                        aAr: 'الإجابة...'
-                      };
-                      setFaqs([...faqs, newFaq]);
-                      await syncDoc('faqs', newFaq.id, newFaq);
-                      showToast('FAQ item saved!');
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
-                  >
-                    + Add FAQ
-                  </button>
-                </div>
-                {faqs.map((fq, idx) => (
-                  <div
-                    key={fq.id}
-                    className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2"
-                  >
-                    <div className="flex gap-2">
-                      <input
-                        value={fq.qEn}
-                        onChange={(e) => {
-                          const copy = [...faqs];
-                          copy[idx] = { ...fq, qEn: e.target.value };
-                          setFaqs(copy);
-                        }}
-                        onBlur={(e) => syncDoc('faqs', fq.id, { ...fq, qEn: e.target.value })}
-                        placeholder="Question (EN)"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setFaqs(faqs.filter((item) => item.id !== fq.id));
-                          await removeDoc('faqs', fq.id);
-                          showToast('FAQ deleted');
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                    <input
-                      value={fq.aEn}
-                      onChange={(e) => {
-                        const copy = [...faqs];
-                        copy[idx] = { ...fq, aEn: e.target.value };
-                        setFaqs(copy);
-                      }}
-                      onBlur={(e) => syncDoc('faqs', fq.id, { ...fq, aEn: e.target.value })}
-                      placeholder="Answer (EN)"
-                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                    />
-                  </div>
-                ))}
-              </div>
             </div>
           )}
 
-          {/* 6B. DEDICATED PRESENTERS SHOWCASE APPROVAL & VISIBILITY SECTION */}
+          {/* 6B. PRESENTERS SHOWCASE */}
           {adminSection === 'presentersShowcase' && (
             <div className="space-y-6 text-xs">
-              {/* Master Section Visible / Invisible Control */}
               <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
                     Homepage Confirmed Paper Presenters Showcase
                   </h3>
                   <p className="text-[#A7ADA8] mt-1">
-                    Presenters appear on the homepage only after their <strong>Topic is Approved</strong>, their <strong>Abstract is Approved</strong>, and you <strong>Approve for Showcase</strong> below.
+                    Presenters appear on the homepage only after their Topic is Approved, their Abstract is Approved, and you Approve for Showcase below.
                   </p>
                 </div>
                 <button
@@ -5559,17 +5904,12 @@ function AdminControlCenter({
                 </button>
               </div>
 
-              {/* Eligible Presenters (Topic Approved + Abstract Approved) */}
               <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
-                <div className="p-5 border-b border-[#26342C] flex flex-wrap items-center justify-between gap-2">
+                <div className="p-5 border-b border-[#26342C]">
                   <h4 className="font-heading-ml text-sm font-bold text-[#00A85A]">
-                    1. Eligible Presenters (Topic & Abstract Both Approved)
+                    Eligible Presenters (Topic & Abstract Both Approved)
                   </h4>
-                  <span className="text-[11px] text-[#A7ADA8]">
-                    Approve or hide individual presenters from the public homepage
-                  </span>
                 </div>
-
                 {(() => {
                   const showcaseApprovedIds = Array.isArray(settings.showcaseApprovedRegIds)
                     ? settings.showcaseApprovedRegIds
@@ -5588,7 +5928,7 @@ function AdminControlCenter({
                   if (eligibleList.length === 0) {
                     return (
                       <div className="p-6 text-center text-[#A7ADA8]">
-                        No presenters have both an Approved Topic and an Approved Abstract yet. Approve a presenter&apos;s Topic and Abstract first to list them here.
+                        No presenters have both an Approved Topic and an Approved Abstract yet.
                       </div>
                     );
                   }
@@ -5597,53 +5937,20 @@ function AdminControlCenter({
                     <div className="divide-y divide-[#26342C]">
                       {eligibleList.map(({ sel, reg, abs }) => {
                         const isShowcased = showcaseApprovedIds.includes(sel.regId);
-                        const photo = reg?.photoUrl || '';
                         const name = reg?.fullName || sel.participantName;
                         return (
                           <div
                             key={sel.selectionId}
                             className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                           >
-                            <div className="flex items-center gap-3.5 min-w-0">
-                              {photo ? (
-                                <img
-                                  src={photo}
-                                  alt={name}
-                                  className="w-14 h-14 rounded-2xl object-cover border border-[#00A85A] shrink-0"
-                                />
-                              ) : (
-                                <div className="w-14 h-14 rounded-2xl bg-[#080A09] border border-[#26342C] flex items-center justify-center font-bold text-[#E7E52C] shrink-0">
-                                  {(name || 'PR').slice(0, 2).toUpperCase()}
-                                </div>
-                              )}
-                              <div className="min-w-0 space-y-0.5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-mono font-bold text-[#00A85A]">
-                                    {sel.regId}
-                                  </span>
-                                  <span
-                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                                      isShowcased
-                                        ? 'bg-[#00A85A]/20 text-[#00A85A]'
-                                        : 'bg-[#E7E52C]/20 text-[#E7E52C]'
-                                    }`}
-                                  >
-                                    {isShowcased ? 'Showcased on Homepage' : 'Awaiting Showcase Approval'}
-                                  </span>
-                                </div>
-                                <div className="font-bold text-sm text-[#F5F5F0] truncate">
-                                  {name} ({reg?.institution || 'Institution'})
-                                </div>
-                                <div className="text-[#E7E52C] truncate">
-                                  Topic: {sel.topicTitleEn}
-                                </div>
-                                <div className="text-[#A7ADA8] truncate">
-                                  Approved Abstract: “{abs.title}”
-                                </div>
+                            <div className="space-y-0.5">
+                              <div className="font-bold text-sm text-[#F5F5F0]">
+                                {name} ({sel.regId})
                               </div>
+                              <div className="text-[#E7E52C]">Topic: {sel.topicTitleEn}</div>
+                              <div className="text-[#A7ADA8]">Abstract: “{abs.title}”</div>
                             </div>
-
-                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <div>
                               {!isShowcased ? (
                                 <button
                                   type="button"
@@ -5652,7 +5959,7 @@ function AdminControlCenter({
                                     setSettings({ ...settings, showcaseApprovedRegIds: nextIds });
                                     showToast(`${name} approved for Homepage Showcase!`);
                                   }}
-                                  className="px-4 py-2 rounded-xl bg-[#00A85A] text-[#080A09] font-extrabold hover:brightness-110"
+                                  className="px-4 py-2 rounded-xl bg-[#00A85A] text-[#080A09] font-extrabold"
                                 >
                                   Approve & Show on Homepage
                                 </button>
@@ -5666,7 +5973,7 @@ function AdminControlCenter({
                                     setSettings({ ...settings, showcaseApprovedRegIds: nextIds });
                                     showToast(`${name} hidden from Homepage Showcase`);
                                   }}
-                                  className="px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-bold hover:bg-red-500/30"
+                                  className="px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-bold"
                                 >
                                   Hide from Homepage
                                 </button>
@@ -5679,168 +5986,6 @@ function AdminControlCenter({
                   );
                 })()}
               </div>
-
-              {/* Manual Featured Presenters Cards (Add / Edit / Visible-Invisible / Delete) */}
-              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h4 className="font-heading-ml text-sm font-bold text-[#E7E52C]">
-                      2. Custom Featured Presenter Cards (Manual Add / Edit / Visible-Hidden)
-                    </h4>
-                    <p className="text-[11px] text-[#A7ADA8]">
-                      Manually add invited paper presenters with photo, topic, and abstract details.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const newCard = {
-                        id: `FP-${Date.now()}`,
-                        name: 'Presenter Name',
-                        institution: 'College / University',
-                        department: 'Department',
-                        topicCode: 'TRACK 01',
-                        topicTitle: 'Research Track / Topic Title',
-                        details: 'Approved paper title or research abstract summary...',
-                        photoUrl: '',
-                        visible: true
-                      };
-                      setSettings({
-                        ...settings,
-                        featuredPresenters: [...(settings.featuredPresenters || []), newCard]
-                      });
-                      showToast('New custom presenter card added!');
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
-                  >
-                    + Add Presenter Card
-                  </button>
-                </div>
-
-                {(settings.featuredPresenters || []).map((fp, idx) => (
-                  <div
-                    key={fp.id}
-                    className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        {fp.photoUrl ? (
-                          <img
-                            src={fp.photoUrl}
-                            alt={fp.name}
-                            className="w-12 h-12 rounded-xl object-cover border border-[#00A85A]"
-                          />
-                        ) : (
-                          <div className="w-12 h-12 rounded-xl bg-[#101512] border border-[#26342C] flex items-center justify-center text-[#00A85A]">
-                            <Camera className="w-5 h-5" />
-                          </div>
-                        )}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            const url = await compressImageToDataUrl(file, 420, 0.82);
-                            const copy = [...(settings.featuredPresenters || [])];
-                            copy[idx] = { ...fp, photoUrl: url };
-                            setSettings({ ...settings, featuredPresenters: copy });
-                            showToast('Presenter photo uploaded!');
-                          }}
-                          className="text-xs text-[#A7ADA8]"
-                        />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const copy = [...(settings.featuredPresenters || [])];
-                            const nextVis = fp.visible === false;
-                            copy[idx] = { ...fp, visible: nextVis };
-                            setSettings({ ...settings, featuredPresenters: copy });
-                            showToast(`Presenter card is now ${nextVis ? 'Visible' : 'Hidden'}`);
-                          }}
-                          className={`px-3 py-1.5 rounded-lg font-extrabold ${
-                            fp.visible !== false
-                              ? 'bg-[#00A85A] text-[#080A09]'
-                              : 'bg-[#101512] border border-[#26342C] text-[#A7ADA8]'
-                          }`}
-                        >
-                          {fp.visible !== false ? 'Visible' : 'Hidden'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSettings({
-                              ...settings,
-                              featuredPresenters: (settings.featuredPresenters || []).filter(
-                                (item) => item.id !== fp.id
-                              )
-                            });
-                            showToast('Presenter card deleted');
-                          }}
-                          className="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid sm:grid-cols-3 gap-2">
-                      <input
-                        value={fp.name}
-                        onChange={(e) => {
-                          const copy = [...(settings.featuredPresenters || [])];
-                          copy[idx] = { ...fp, name: e.target.value };
-                          setSettings({ ...settings, featuredPresenters: copy });
-                        }}
-                        placeholder="Presenter Full Name"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <input
-                        value={fp.institution}
-                        onChange={(e) => {
-                          const copy = [...(settings.featuredPresenters || [])];
-                          copy[idx] = { ...fp, institution: e.target.value };
-                          setSettings({ ...settings, featuredPresenters: copy });
-                        }}
-                        placeholder="Institution / College"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <input
-                        value={fp.topicCode}
-                        onChange={(e) => {
-                          const copy = [...(settings.featuredPresenters || [])];
-                          copy[idx] = { ...fp, topicCode: e.target.value };
-                          setSettings({ ...settings, featuredPresenters: copy });
-                        }}
-                        placeholder="Track Code (e.g. TRACK 01)"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <input
-                        value={fp.topicTitle}
-                        onChange={(e) => {
-                          const copy = [...(settings.featuredPresenters || [])];
-                          copy[idx] = { ...fp, topicTitle: e.target.value };
-                          setSettings({ ...settings, featuredPresenters: copy });
-                        }}
-                        placeholder="Research Topic Title"
-                        className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                      <input
-                        value={fp.details}
-                        onChange={(e) => {
-                          const copy = [...(settings.featuredPresenters || [])];
-                          copy[idx] = { ...fp, details: e.target.value };
-                          setSettings({ ...settings, featuredPresenters: copy });
-                        }}
-                        placeholder="Approved Abstract / Paper Title"
-                        className="px-2.5 py-1.5 rounded-lg bg-[#101512] border border-[#26342C]"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
           )}
 
@@ -5852,26 +5997,23 @@ function AdminControlCenter({
               </h3>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2">
-                  <div className="font-bold text-[#00A85A]">Upload Custom Brand Logo (Also updates Browser Tab Icon)</div>
+                  <div className="font-bold text-[#00A85A]">Upload Custom Brand Logo</div>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
-                      showToast('Optimizing & saving brand logo...');
                       const url = await uploadFileToFirebaseStorage(file, 'media/logos');
                       await setSettings({ ...settings, customLogoUrl: url });
                       e.target.value = '';
-                      showToast('Brand Logo & Browser Icon updated!');
+                      showToast('Brand Logo updated!');
                     }}
                     className="w-full"
                   />
                 </div>
                 <div className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2">
-                  <div className="font-bold text-[#E7E52C]">
-                    Upload Hero Slider Posters (Auto-Optimized for Instant Save)
-                  </div>
+                  <div className="font-bold text-[#E7E52C]">Upload Hero Slider Posters</div>
                   <input
                     type="file"
                     accept="image/*"
@@ -5879,62 +6021,24 @@ function AdminControlCenter({
                     onChange={async (e) => {
                       const files = Array.from(e.target.files || []);
                       if (!files.length) return;
-                      showToast(`Optimizing & uploading ${files.length} poster(s)...`);
-
-                      const uploadPosterItem = async (file) => {
-                        const cloudUrl = await uploadFileToFirebaseStorage(file, 'media/posters');
-                        return {
+                      const newPosterItems = await Promise.all(
+                        files.map(async (file) => ({
                           id: `POSTER-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                           title: file.name,
-                          url: cloudUrl
-                        };
-                      };
-
-                      const newPosterItems = await Promise.all(files.map(uploadPosterItem));
-                      const updatedSettings = {
+                          url: await uploadFileToFirebaseStorage(file, 'media/posters')
+                        }))
+                      );
+                      await setSettings({
                         ...settings,
                         heroPosters: [...(settings.heroPosters || []), ...newPosterItems]
-                      };
-                      await setSettings(updatedSettings);
+                      });
                       e.target.value = '';
-                      showToast(
-                        `${newPosterItems.length} poster(s) added to 4-second Hero Slider!`
-                      );
+                      showToast('Posters added to Hero Slider!');
                     }}
                     className="w-full"
                   />
                 </div>
               </div>
-
-              {Array.isArray(settings.heroPosters) && settings.heroPosters.length > 0 && (
-                <div className="grid sm:grid-cols-3 gap-4">
-                  {settings.heroPosters.map((p) => (
-                    <div
-                      key={p.id}
-                      className="p-3 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-2"
-                    >
-                      <img
-                        src={p.url}
-                        alt={p.title}
-                        className="w-full h-auto object-contain rounded-xl"
-                      />
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await setSettings({
-                            ...settings,
-                            heroPosters: settings.heroPosters.filter((item) => item.id !== p.id)
-                          });
-                          showToast('Poster removed');
-                        }}
-                        className="w-full py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
-                      >
-                        Delete Poster
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )}
 
@@ -5942,7 +6046,7 @@ function AdminControlCenter({
           {adminSection === 'deadlines' && (
             <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4 text-xs">
               <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
-                Stage Dates & Deadlines (Asia/Kolkata)
+                Stage Dates & Deadlines
               </h3>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
@@ -5984,36 +6088,26 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 9. WEBSITE OPEN / CLOSE CONTROL & TOTAL SEAT CAPACITY AUTO-CLOSE */}
+          {/* 9. WEBSITE OPEN/CLOSE & SEATS */}
           {adminSection === 'siteControl' && (
             <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-6 text-xs">
-              <div>
-                <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
-                  Website, Registration, Topic & Abstract Open/Close Controls
-                </h3>
-                <p className="text-[#A7ADA8] mt-1">
-                  Independently open or close the Public Website, Registration, Topic Selection, and
-                  Abstract Submission, or configure automatic closure when total seats are filled.
-                </p>
-              </div>
-
+              <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
+                Website & Portal Open/Close Controls
+              </h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
-                  { key: 'websiteOpen', label: 'Public Website', desc: 'Master public portal access' },
-                  { key: 'registrationOpen', label: 'Registration Portal', desc: 'Presenter & Listener signups' },
-                  { key: 'topicSelectionOpen', label: 'Topic Selection', desc: 'Presenter topic picking' },
-                  { key: 'abstractSubmissionOpen', label: 'Abstract Submission', desc: 'Paper abstract uploads' }
+                  { key: 'websiteOpen', label: 'Public Website' },
+                  { key: 'registrationOpen', label: 'Registration Portal' },
+                  { key: 'topicSelectionOpen', label: 'Topic Selection' },
+                  { key: 'abstractSubmissionOpen', label: 'Abstract Submission' }
                 ].map((ctrl) => {
                   const isOpen = Boolean(settings[ctrl.key]);
                   return (
                     <div
                       key={ctrl.key}
-                      className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] flex flex-col justify-between space-y-3"
+                      className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-3"
                     >
-                      <div>
-                        <div className="font-bold text-sm text-[#F5F5F0]">{ctrl.label}</div>
-                        <div className="text-[11px] text-[#A7ADA8]">{ctrl.desc}</div>
-                      </div>
+                      <div className="font-bold text-sm text-[#F5F5F0]">{ctrl.label}</div>
                       <button
                         type="button"
                         onClick={() => {
@@ -6021,177 +6115,32 @@ function AdminControlCenter({
                           setSettings({ ...settings, [ctrl.key]: nextVal });
                           showToast(`${ctrl.label} is now ${nextVal ? 'OPEN' : 'CLOSED'}`);
                         }}
-                        className={`w-full py-2.5 rounded-xl font-extrabold transition-all ${
+                        className={`w-full py-2.5 rounded-xl font-extrabold ${
                           isOpen
                             ? 'bg-[#00A85A] text-[#080A09]'
                             : 'bg-red-500/20 border border-red-500/40 text-red-300'
                         }`}
                       >
-                        {isOpen ? 'OPEN (Click to Close)' : 'CLOSED (Click to Open)'}
+                        {isOpen ? 'OPEN' : 'CLOSED'}
                       </button>
                     </div>
                   );
                 })}
               </div>
-
-              <div className="p-5 rounded-2xl bg-[#080A09] border border-[#26342C] space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="font-heading-ml text-sm font-bold text-[#00A85A]">
-                      Total Seat Capacity & Automatic Website Closure
-                    </div>
-                    <div className="text-[#A7ADA8]">
-                      Currently Filled: <strong>{participants.length}</strong> /{' '}
-                      <strong>{settings.totalSeatCapacity || 0}</strong> Seats (
-                      {Math.max(0, (Number(settings.totalSeatCapacity) || 0) - participants.length)}{' '}
-                      Remaining)
-                    </div>
-                  </div>
-                  <span
-                    className={`px-3 py-1 rounded-full font-bold ${
-                      (Number(settings.totalSeatCapacity) || 0) > 0 &&
-                      participants.length >= (Number(settings.totalSeatCapacity) || 0)
-                        ? 'bg-red-500/20 text-red-300'
-                        : 'bg-[#00A85A]/20 text-[#00A85A]'
-                    }`}
-                  >
-                    {(Number(settings.totalSeatCapacity) || 0) > 0 &&
-                    participants.length >= (Number(settings.totalSeatCapacity) || 0)
-                      ? 'SEATS FULL'
-                      : 'SEATS AVAILABLE'}
-                  </span>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4 items-end">
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">
-                      Total Seminar Seat Capacity (0 = Unlimited)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={settings.totalSeatCapacity ?? 250}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          totalSeatCapacity: Math.max(0, parseInt(e.target.value || '0', 10))
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#101512] border border-[#26342C] text-sm font-bold text-[#E7E52C]"
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !settings.autoCloseOnSeatFull;
-                      setSettings({ ...settings, autoCloseOnSeatFull: next });
-                      showToast(
-                        next
-                          ? 'Website will automatically close when total seats are full!'
-                          : 'Auto-close on seat full disabled.'
-                      );
-                    }}
-                    className={`py-2.5 px-4 rounded-xl font-extrabold border transition-all ${
-                      settings.autoCloseOnSeatFull
-                        ? 'bg-[#E7E52C] text-[#080A09] border-[#E7E52C]'
-                        : 'bg-[#101512] text-[#A7ADA8] border-[#26342C]'
-                    }`}
-                  >
-                    Auto-Close Entire Website When Seats Full:{' '}
-                    {settings.autoCloseOnSeatFull ? 'ENABLED' : 'DISABLED'}
-                  </button>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-3 pt-2">
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">
-                      Closed / Maintenance Message (English)
-                    </label>
-                    <input
-                      value={settings.maintenanceMessageEn}
-                      onChange={(e) =>
-                        setSettings({ ...settings, maintenanceMessageEn: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-[#101512] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">
-                      Closed / Maintenance Message (Malayalam)
-                    </label>
-                    <input
-                      value={settings.maintenanceMessageMl}
-                      onChange={(e) =>
-                        setSettings({ ...settings, maintenanceMessageMl: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-xl bg-[#101512] border border-[#26342C]"
-                    />
-                  </div>
-                </div>
-              </div>
             </div>
           )}
 
-          {/* 10. NAVBAR VISIBILITY CONTROLS & ADMIN PASSWORD CHANGE */}
+          {/* 10. NAVBAR & ADMIN PASSWORD */}
           {adminSection === 'navbarSecurity' && (
-            <div className="space-y-6 text-xs">
-              <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4">
-                <div>
-                  <h3 className="font-heading-ml text-base font-bold text-[#E7E52C]">
-                    Navbar Menu Visibility Controls
-                  </h3>
-                  <p className="text-[#A7ADA8] mt-1">
-                    Show or hide individual navigation items in the top website header.
-                  </p>
-                </div>
-
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {[
-                    { key: 'navHomeVisible', label: 'Home Link' },
-                    { key: 'navAboutVisible', label: 'About Link' },
-                    { key: 'navTopicsVisible', label: 'Topics Link' },
-                    { key: 'navDatesVisible', label: 'Important Dates Link' },
-                    { key: 'navRegisterVisible', label: 'Register Link' },
-                    { key: 'navVerifyCertVisible', label: 'Verify Certificate Link' },
-                    { key: 'navLangVisible', label: 'Language Switcher (EN / ML / AR)' },
-                    { key: 'navAdminVisible', label: 'Admin Login Button (Navbar)' }
-                  ].map((item) => {
-                    const isVisible = settings[item.key] !== false;
-                    return (
-                      <div
-                        key={item.key}
-                        className="p-4 rounded-2xl bg-[#080A09] border border-[#26342C] flex items-center justify-between gap-2"
-                      >
-                        <span className="font-bold text-[#F5F5F0]">{item.label}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextVal = !isVisible;
-                            setSettings({ ...settings, [item.key]: nextVal });
-                            showToast(
-                              `${item.label} is now ${nextVal ? 'VISIBLE' : 'HIDDEN'} in Navbar`
-                            );
-                          }}
-                          className={`px-3 py-1.5 rounded-xl font-extrabold transition-all shrink-0 ${
-                            isVisible
-                              ? 'bg-[#00A85A] text-[#080A09]'
-                              : 'bg-red-500/20 border border-red-500/40 text-red-300'
-                          }`}
-                        >
-                          {isVisible ? 'Visible' : 'Hidden'}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
+            <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4 text-xs">
+              <h3 className="font-heading-ml text-base font-bold text-[#00A85A]">
+                Change Admin Login Password
+              </h3>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (newAdminPasscode.trim().length < 4) {
-                    showToast('New Admin password must be at least 4 characters.', 'error');
+                    showToast('Password must be at least 4 characters.', 'error');
                     return;
                   }
                   if (newAdminPasscode.trim() !== confirmAdminPasscode.trim()) {
@@ -6201,51 +6150,31 @@ function AdminControlCenter({
                   setSettings({ ...settings, adminPasscode: newAdminPasscode.trim() });
                   setNewAdminPasscode('');
                   setConfirmAdminPasscode('');
-                  showToast('Admin password updated successfully!');
+                  showToast('Admin password updated!');
                 }}
-                className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-4"
+                className="grid sm:grid-cols-2 gap-4"
               >
-                <div>
-                  <h3 className="font-heading-ml text-base font-bold text-[#00A85A]">
-                    Change Admin Login Password
-                  </h3>
-                  <p className="text-[#A7ADA8] mt-1">
-                    Admin access also opens when clicking{' '}
-                    <strong className="text-[#E7E52C]">{settings.contactPhone || '+91 98470 12345'}</strong>{' '}
-                    in the footer.
-                  </p>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">New Admin Password *</label>
-                    <input
-                      type="password"
-                      required
-                      minLength={4}
-                      value={newAdminPasscode}
-                      onChange={(e) => setNewAdminPasscode(e.target.value)}
-                      placeholder="Enter new admin password"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[#A7ADA8] mb-1">Confirm New Password *</label>
-                    <input
-                      type="password"
-                      required
-                      minLength={4}
-                      value={confirmAdminPasscode}
-                      onChange={(e) => setConfirmAdminPasscode(e.target.value)}
-                      placeholder="Re-enter new admin password"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
-                    />
-                  </div>
-                </div>
-
+                <input
+                  type="password"
+                  required
+                  minLength={4}
+                  value={newAdminPasscode}
+                  onChange={(e) => setNewAdminPasscode(e.target.value)}
+                  placeholder="New Admin Password"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={4}
+                  value={confirmAdminPasscode}
+                  onChange={(e) => setConfirmAdminPasscode(e.target.value)}
+                  placeholder="Confirm New Password"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#080A09] border border-[#26342C]"
+                />
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold hover:brightness-110"
+                  className="sm:col-span-2 px-6 py-2.5 rounded-xl bg-[#E7E52C] text-[#080A09] font-extrabold"
                 >
                   Save New Admin Password
                 </button>
@@ -6253,30 +6182,12 @@ function AdminControlCenter({
             </div>
           )}
 
-          {/* 11. DEDICATED DATA CLEANUP & DELETE ZONE */}
+          {/* 11. DATA CLEANUP & DELETE ZONE */}
           {adminSection === 'dataCleanup' && (
             <div className="space-y-6 text-xs">
-              <div className="p-5 rounded-3xl bg-red-500/10 border border-red-500/40 space-y-1">
-                <h3 className="font-heading-ml text-base font-extrabold text-red-300">
-                  Data Cleanup & Demo Records Delete Zone
-                </h3>
-                <p className="text-[#A7ADA8]">
-                  All individual and bulk deletion tools for Registrations, Abstracts, and Topic Selections are isolated here to prevent accidental data loss during regular administration.
-                </p>
-              </div>
-
-              {/* Bulk Clear Actions */}
               <div className="grid sm:grid-cols-3 gap-4">
-                {/* Clear All Registrations */}
-                <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] flex flex-col justify-between space-y-3">
-                  <div>
-                    <div className="font-bold text-sm text-[#F5F5F0]">
-                      All Registrations ({participants.length})
-                    </div>
-                    <div className="text-[#A7ADA8] mt-1">
-                      Remove all demo or test delegate registrations at once.
-                    </div>
-                  </div>
+                <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
+                  <div className="font-bold text-sm">All Registrations ({participants.length})</div>
                   {confirmClearAllRegs ? (
                     <div className="flex gap-2">
                       <button
@@ -6295,7 +6206,7 @@ function AdminControlCenter({
                       <button
                         type="button"
                         onClick={() => setConfirmClearAllRegs(false)}
-                        className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C] font-bold"
+                        className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                       >
                         Cancel
                       </button>
@@ -6312,16 +6223,8 @@ function AdminControlCenter({
                   )}
                 </div>
 
-                {/* Clear All Abstracts */}
-                <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] flex flex-col justify-between space-y-3">
-                  <div>
-                    <div className="font-bold text-sm text-[#F5F5F0]">
-                      All Abstracts ({abstracts.length})
-                    </div>
-                    <div className="text-[#A7ADA8] mt-1">
-                      Remove all submitted test abstracts at once.
-                    </div>
-                  </div>
+                <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
+                  <div className="font-bold text-sm">All Abstracts ({abstracts.length})</div>
                   {confirmClearAllAbs ? (
                     <div className="flex gap-2">
                       <button
@@ -6341,7 +6244,7 @@ function AdminControlCenter({
                       <button
                         type="button"
                         onClick={() => setConfirmClearAllAbs(false)}
-                        className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C] font-bold"
+                        className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                       >
                         Cancel
                       </button>
@@ -6358,16 +6261,8 @@ function AdminControlCenter({
                   )}
                 </div>
 
-                {/* Clear All Topic Selections */}
-                <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] flex flex-col justify-between space-y-3">
-                  <div>
-                    <div className="font-bold text-sm text-[#F5F5F0]">
-                      All Topic Selections ({topicSelections.length})
-                    </div>
-                    <div className="text-[#A7ADA8] mt-1">
-                      Release all selected/pinned topics at once.
-                    </div>
-                  </div>
+                <div className="p-5 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
+                  <div className="font-bold text-sm">All Topic Selections ({topicSelections.length})</div>
                   {confirmClearAllTopics ? (
                     <div className="flex gap-2">
                       <button
@@ -6386,7 +6281,7 @@ function AdminControlCenter({
                       <button
                         type="button"
                         onClick={() => setConfirmClearAllTopics(false)}
-                        className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C] font-bold"
+                        className="px-3 py-2 rounded-xl bg-[#080A09] border border-[#26342C]"
                       >
                         Cancel
                       </button>
@@ -6401,110 +6296,6 @@ function AdminControlCenter({
                       Clear All Topic Selections
                     </button>
                   )}
-                </div>
-              </div>
-
-              {/* Individual Registration Removal List */}
-              <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
-                <div className="p-4 border-b border-[#26342C] font-heading-ml text-sm font-bold text-[#E7E52C]">
-                  Remove Individual Registrations ({participants.length})
-                </div>
-                <div className="divide-y divide-[#26342C]">
-                  {participants.map((p) => (
-                    <div
-                      key={p.regId}
-                      className="p-3.5 flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <span className="font-mono font-bold text-[#00A85A] mr-2">{p.regId}</span>
-                        <span className="font-bold text-[#F5F5F0]">{p.fullName}</span>
-                        <span className="text-[#A7ADA8] ml-2">({p.institution})</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setParticipants((prev) => prev.filter((item) => item.regId !== p.regId));
-                          await removeDoc('registrations', p.regId);
-                          showToast(`Removed registration ${p.regId}`);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-300 font-bold shrink-0"
-                      >
-                        Remove Registration
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Individual Abstract Removal List */}
-              <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
-                <div className="p-4 border-b border-[#26342C] font-heading-ml text-sm font-bold text-[#E7E52C]">
-                  Remove Individual Abstracts ({abstracts.length})
-                </div>
-                <div className="divide-y divide-[#26342C]">
-                  {abstracts.map((abs) => (
-                    <div
-                      key={abs.abstractId}
-                      className="p-3.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-mono font-bold text-[#00A85A] mr-2">
-                          {abs.abstractId}
-                        </span>
-                        <span className="font-bold text-[#F5F5F0]">{abs.title}</span>
-                        <span className="text-[#A7ADA8] ml-2">by {abs.mainAuthor}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setAbstracts((prev) =>
-                            prev.filter((item) => item.abstractId !== abs.abstractId)
-                          );
-                          await removeDoc('abstracts', abs.abstractId);
-                          showToast(`Removed abstract ${abs.abstractId}`);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-300 font-bold shrink-0"
-                      >
-                        Remove Abstract
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Individual Topic Selection Removal List */}
-              <div className="rounded-3xl bg-[#101512] border border-[#26342C] overflow-hidden">
-                <div className="p-4 border-b border-[#26342C] font-heading-ml text-sm font-bold text-[#E7E52C]">
-                  Remove Individual Topic Selections ({topicSelections.length})
-                </div>
-                <div className="divide-y divide-[#26342C]">
-                  {topicSelections.map((sel) => (
-                    <div
-                      key={sel.selectionId}
-                      className="p-3.5 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-mono font-bold text-[#00A85A] mr-2">
-                          {sel.selectionId}
-                        </span>
-                        <span className="font-bold text-[#F5F5F0]">{sel.participantName}</span>
-                        <span className="text-[#A7ADA8] ml-2">— {sel.topicTitleEn}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setTopicSelections((prev) =>
-                            prev.filter((item) => item.selectionId !== sel.selectionId)
-                          );
-                          await removeDoc('topicSelections', sel.selectionId);
-                          showToast(`Removed topic selection ${sel.selectionId}`);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-red-500/20 text-red-300 font-bold shrink-0"
-                      >
-                        Remove Selection
-                      </button>
-                    </div>
-                  ))}
                 </div>
               </div>
             </div>
