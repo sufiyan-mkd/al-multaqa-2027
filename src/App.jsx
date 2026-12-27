@@ -2667,33 +2667,23 @@ function PublicSeminarPortal({
         </div>
       </section>
 
-      {/* ====================================================================
-          4. SEMINAR TOPICS (HIDES RESERVED TOPICS IMMEDIATELY UPON SELECTION)
-      ==================================================================== */}
+      <!-- ====================================================================
+          4. SEMINAR TOPICS (ALL PRESENTERS CAN SELECT ANY PREFERRED TOPIC)
+      ==================================================================== -->
       <section id="topics" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto">
         <AnimatedSectionHeader
           eyebrow="RESEARCH TRACKS"
           title={lang === 'ml' ? 'സെമിനാർ വിഷയങ്ങൾ' : 'Seminar Sub-Themes & Research Tracks'}
           subtitle={
             lang === 'ml'
-              ? 'ഒരു അവതാരകൻ തിരഞ്ഞെടുത്ത് സ്ഥിരീകരിച്ച വിഷയങ്ങൾ മറ്റു അവതാരകർക്ക് ലഭ്യമായിരിക്കില്ല.'
-              : 'Once a topic is selected and confirmed by a presenter, it is immediately reserved and removed from the available list.'
+              ? 'നിങ്ങൾക്ക് താല്പര്യമുള്ള ഏതൊരു വിഷയവും തിരഞ്ഞെടുത്ത് പ്രബന്ധം സമർപ്പിക്കാവുന്നതാണ്.'
+              : 'All presenters may freely select and confirm any preferred seminar topic below.'
           }
         />
 
         <div className="grid md:grid-cols-2 gap-6">
           {topics
-            .filter((tp) => {
-              if (!tp.published) return false;
-              const reservedByOther = topicSelections.find(
-                (s) =>
-                  s.topicId === tp.id &&
-                  s.status !== 'Rejected' &&
-                  s.regId !== currentParticipant?.regId
-              );
-              if (reservedByOther) return false;
-              return true;
-            })
+            .filter((tp) => tp.published)
             .map((tp, idx) => {
               const isSelectedByMe = topicSelections.some(
                 (s) =>
@@ -2710,7 +2700,7 @@ function PublicSeminarPortal({
                           {tp.code}
                         </span>
                         <span className="text-xs font-semibold text-[#00A85A]">
-                          {isSelectedByMe ? 'Reserved by You' : 'Available'}
+                          {isSelectedByMe ? 'Selected by You ✓' : 'Open for Papers'}
                         </span>
                       </div>
                       <h3 className="font-heading-ml text-lg sm:text-xl font-bold text-[#F5F5F0]">
@@ -3687,17 +3677,7 @@ function ParticipantDashboard({
 
           <div className="grid md:grid-cols-2 gap-4">
             {topics
-              .filter((tp) => {
-                if (!tp.published) return false;
-                const reservedByOther = topicSelections.find(
-                  (s) =>
-                    s.topicId === tp.id &&
-                    s.status !== 'Rejected' &&
-                    s.regId !== participant.regId
-                );
-                if (reservedByOther) return false;
-                return true;
-              })
+              .filter((tp) => tp.published)
               .map((tp) => {
                 const isMine = mySelection?.topicId === tp.id && mySelection?.status !== 'Rejected';
                 return (
@@ -3711,7 +3691,7 @@ function ParticipantDashboard({
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-[#E7E52C]">{tp.code}</span>
                       <span className="text-[11px] text-[#00A85A] font-semibold">
-                        Click to review & confirm →
+                        {isMine ? 'Your Confirmed Topic ✓' : 'Click to review & confirm →'}
                       </span>
                     </div>
                     <h4 className="font-heading-ml text-base font-bold">{tp.titleEn}</h4>
