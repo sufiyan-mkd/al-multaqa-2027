@@ -235,6 +235,10 @@ const DEFAULT_SETTINGS = {
   badgeSectionVisible: true,
   certificateSectionVisible: true,
   presentersSectionVisible: true,
+  speakersSectionVisible: true,
+  programmeSectionVisible: true,
+  announcementsSectionVisible: true,
+  faqsSectionVisible: true,
   featuredPresenters: [],
   showcaseApprovedRegIds: [],
   badgeTagline: 'OFFICIAL DELEGATE PASS',
@@ -814,6 +818,11 @@ export default function App() {
 
   // Core Database State
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const settingsRef = useRef(DEFAULT_SETTINGS);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
   const [topics, setTopics] = useState(DEFAULT_TOPICS);
   const [speakers, setSpeakers] = useState(DEFAULT_SPEAKERS);
   const [programme, setProgramme] = useState(DEFAULT_PROGRAMME);
@@ -965,53 +974,90 @@ export default function App() {
     const unsubAuth = onAuthStateChanged(auth, (user) => {
       if (!user) return;
       const base = ['artifacts', appId, 'public', 'data'];
+
+      let latestRegs = null;
+      let latestSel = null;
+      let latestAbs = null;
+      let latestCerts = null;
+      let latestTopics = null;
+      let latestSpeakers = null;
+      let latestProgramme = null;
+      let latestAnnouncements = null;
+      let latestFaqs = null;
+
+      const applySyncedData = (cfg) => {
+        if (latestRegs !== null) {
+          setParticipants(latestRegs);
+        }
+        if (latestSel !== null) {
+          setTopicSelections(latestSel);
+        }
+        if (latestAbs !== null) {
+          setAbstracts(latestAbs);
+        }
+        if (latestCerts !== null) {
+          setCertificates(latestCerts);
+        }
+        if (latestTopics !== null && (latestTopics.length > 0 || cfg.topicsSynced)) {
+          setTopics(latestTopics);
+        }
+        if (latestSpeakers !== null && (latestSpeakers.length > 0 || cfg.speakersSynced)) {
+          setSpeakers(latestSpeakers);
+        }
+        if (latestProgramme !== null && (latestProgramme.length > 0 || cfg.programmeSynced)) {
+          setProgramme(latestProgramme);
+        }
+        if (latestAnnouncements !== null && (latestAnnouncements.length > 0 || cfg.announcementsSynced)) {
+          setAnnouncements(latestAnnouncements);
+        }
+        if (latestFaqs !== null && (latestFaqs.length > 0 || cfg.faqsSynced)) {
+          setFaqs(latestFaqs);
+        }
+      };
+
       const unsubSettings = onSnapshot(doc(db, ...base, 'settings', 'main'), (snap) => {
-        if (snap.exists()) setSettings((prev) => ({ ...prev, ...snap.data() }));
+        if (snap.exists()) {
+          const merged = { ...settingsRef.current, ...snap.data() };
+          settingsRef.current = merged;
+          setSettings(merged);
+          applySyncedData(merged);
+        }
       });
       const unsubRegs = onSnapshot(collection(db, ...base, 'registrations'), (snap) => {
-        if (!snap.empty) {
-          setParticipants(snap.docs.map((d) => d.data()));
-        }
+        latestRegs = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubSel = onSnapshot(collection(db, ...base, 'topicSelections'), (snap) => {
-        if (!snap.empty) {
-          setTopicSelections(snap.docs.map((d) => d.data()));
-        }
+        latestSel = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubAbs = onSnapshot(collection(db, ...base, 'abstracts'), (snap) => {
-        if (!snap.empty) {
-          setAbstracts(snap.docs.map((d) => d.data()));
-        }
+        latestAbs = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubTopics = onSnapshot(collection(db, ...base, 'topics'), (snap) => {
-        if (!snap.empty) {
-          setTopics(snap.docs.map((d) => d.data()));
-        }
+        latestTopics = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubSpeakers = onSnapshot(collection(db, ...base, 'speakers'), (snap) => {
-        if (!snap.empty) {
-          setSpeakers(snap.docs.map((d) => d.data()));
-        }
+        latestSpeakers = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubProgramme = onSnapshot(collection(db, ...base, 'programme'), (snap) => {
-        if (!snap.empty) {
-          setProgramme(snap.docs.map((d) => d.data()));
-        }
+        latestProgramme = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubAnnouncements = onSnapshot(collection(db, ...base, 'announcements'), (snap) => {
-        if (!snap.empty) {
-          setAnnouncements(snap.docs.map((d) => d.data()));
-        }
+        latestAnnouncements = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubFaqs = onSnapshot(collection(db, ...base, 'faqs'), (snap) => {
-        if (!snap.empty) {
-          setFaqs(snap.docs.map((d) => d.data()));
-        }
+        latestFaqs = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       const unsubCertificates = onSnapshot(collection(db, ...base, 'certificates'), (snap) => {
-        if (!snap.empty) {
-          setCertificates(snap.docs.map((d) => d.data()));
-        }
+        latestCerts = snap.docs.map((d) => d.data());
+        applySyncedData(settingsRef.current);
       });
       return () => {
         unsubSettings();
@@ -1968,17 +2014,10 @@ export default function App() {
               <Mail className="w-4 h-4 text-[#00A85A] shrink-0" />
               <span>{settings.contactEmail}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (isAdminAuthenticated) setActiveView('admin');
-                else setAdminLoginModalOpen(true);
-              }}
-              className="flex items-center gap-2 text-left hover:text-[#E7E52C] transition-colors cursor-pointer"
-            >
+            <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-[#00A85A] shrink-0" />
               <span>{settings.contactPhone || '+91 98470 12345'}</span>
-            </button>
+            </div>
           </div>
 
           <div className="space-y-2 text-xs text-[#A7ADA8] md:text-right">
@@ -1999,10 +2038,17 @@ export default function App() {
                 Verify Certificate
               </button>
             </div>
-            <p className="pt-3 text-[11px] text-[#A7ADA8]/70">
+            <button
+              type="button"
+              onClick={() => {
+                if (isAdminAuthenticated) setActiveView('admin');
+                else setAdminLoginModalOpen(true);
+              }}
+              className="pt-3 block md:ml-auto text-left md:text-right text-[11px] text-[#A7ADA8]/70 hover:text-[#E7E52C] transition-colors cursor-pointer"
+            >
               {settings.footerCopyright ||
-                `© ${settings.eventYear} ${settings.titleEn}. All Rights Reserved.`}
-            </p>
+                `© ${settings.eventYear} ${settings.titleEn} • Kammusoofi Memorial Islamic Complex Theyyottuchira. All Rights Reserved.`}
+            </button>
           </div>
         </div>
       </footer>
@@ -3043,106 +3089,117 @@ function PublicSeminarPortal({
           6. SPEAKERS, PROGRAMME, ANNOUNCEMENTS & FAQ
       ==================================================================== */}
       <section className="py-20 px-4 sm:px-6 max-w-7xl mx-auto space-y-20">
-        <div>
-          <AnimatedSectionHeader
-            eyebrow="DISTINGUISHED PANEL"
-            title={lang === 'ml' ? 'പ്രഭാഷകരും അതിഥികളും' : 'Keynote Speakers & Resource Persons'}
-          />
-          <div className="grid md:grid-cols-3 gap-6">
-            {speakers.map((sp, i) => (
-              <ScrollReveal key={sp.id} delay={i * 100}>
-                <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-2">
-                  <div className="w-12 h-12 rounded-2xl bg-[#078A3D]/25 border border-[#00A85A]/40 flex items-center justify-center text-[#E7E52C] font-extrabold">
-                    {sp.nameEn.slice(0, 2).toUpperCase()}
-                  </div>
-                  <h3 className="font-heading-ml text-base font-bold text-[#F5F5F0]">
-                    {lang === 'ml' ? sp.nameMl : lang === 'ar' ? sp.nameAr : sp.nameEn}
-                  </h3>
-                  <div className="text-xs font-semibold text-[#00A85A]">
-                    {lang === 'ml' ? sp.roleMl : lang === 'ar' ? sp.roleAr : sp.roleEn}
-                  </div>
-                  <div className="text-xs text-[#A7ADA8]">{sp.inst}</div>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <AnimatedSectionHeader
-            eyebrow="EVENT SCHEDULE"
-            title={lang === 'ml' ? 'സെമിനാർ കാര്യപരിപാടി' : 'Seminar Programme'}
-          />
-          <div className="space-y-3 max-w-4xl mx-auto">
-            {programme.map((item, i) => (
-              <ScrollReveal key={item.id} delay={i * 80}>
-                <div className="p-5 rounded-2xl bg-[#101512] border border-[#26342C] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="text-xs font-mono font-bold text-[#E7E52C]">{item.time}</div>
-                    <div className="font-heading-ml font-bold text-sm sm:text-base text-[#F5F5F0]">
-                      {lang === 'ml' ? item.titleMl : lang === 'ar' ? item.titleAr : item.titleEn}
+        {settings.speakersSectionVisible !== false && speakers.length > 0 && (
+          <div>
+            <AnimatedSectionHeader
+              eyebrow="DISTINGUISHED PANEL"
+              title={lang === 'ml' ? 'പ്രഭാഷകരും അതിഥികളും' : 'Keynote Speakers & Resource Persons'}
+            />
+            <div className="grid md:grid-cols-3 gap-6">
+              {speakers.map((sp, i) => (
+                <ScrollReveal key={sp.id} delay={i * 100}>
+                  <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-2">
+                    <div className="w-12 h-12 rounded-2xl bg-[#078A3D]/25 border border-[#00A85A]/40 flex items-center justify-center text-[#E7E52C] font-extrabold">
+                      {sp.nameEn.slice(0, 2).toUpperCase()}
                     </div>
+                    <h3 className="font-heading-ml text-base font-bold text-[#F5F5F0]">
+                      {lang === 'ml' ? sp.nameMl : lang === 'ar' ? sp.nameAr : sp.nameEn}
+                    </h3>
+                    <div className="text-xs font-semibold text-[#00A85A]">
+                      {lang === 'ml' ? sp.roleMl : lang === 'ar' ? sp.roleAr : sp.roleEn}
+                    </div>
+                    <div className="text-xs text-[#A7ADA8]">{sp.inst}</div>
                   </div>
-                  <span className="px-3 py-1 rounded-full bg-[#080A09] border border-[#26342C] text-xs text-[#00A85A] font-semibold shrink-0">
-                    {item.venue}
-                  </span>
-                </div>
-              </ScrollReveal>
-            ))}
+                </ScrollReveal>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
-        <div className="grid lg:grid-cols-2 gap-8">
-          <div className="space-y-4">
-            <h3 className="font-heading-ml text-xl font-extrabold text-[#E7E52C]">
-              {lang === 'ml' ? 'അറിയിപ്പുകൾ' : 'Latest Announcements'}
-            </h3>
-            {announcements.map((ann) => (
-              <div
-                key={ann.id}
-                className="p-5 rounded-2xl bg-[#101512] border border-[#26342C] space-y-2"
-              >
-                <div className="text-[11px] font-mono text-[#00A85A]">{ann.date}</div>
-                <div className="font-bold text-sm text-[#F5F5F0]">
-                  {lang === 'ml' ? ann.titleMl : lang === 'ar' ? ann.titleAr : ann.titleEn}
-                </div>
-                <p className="text-xs text-[#A7ADA8] leading-relaxed">
-                  {lang === 'ml' ? ann.bodyMl : lang === 'ar' ? ann.bodyAr : ann.bodyEn}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="font-heading-ml text-xl font-extrabold text-[#E7E52C]">
-              {lang === 'ml' ? 'പതിവ് ചോദ്യങ്ങൾ' : 'Frequently Asked Questions'}
-            </h3>
-            {faqs.map((f, idx) => (
-              <div
-                key={f.id}
-                className="rounded-2xl bg-[#101512] border border-[#26342C] overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaqIdx(openFaqIdx === idx ? -1 : idx)}
-                  className="w-full p-4 text-left flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#F5F5F0]"
-                >
-                  <span>{lang === 'ml' ? f.qMl : lang === 'ar' ? f.qAr : f.qEn}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-[#00A85A] transition-transform ${
-                      openFaqIdx === idx ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-                {openFaqIdx === idx && (
-                  <div className="px-4 pb-4 text-xs text-[#A7ADA8] leading-relaxed border-t border-[#26342C]/60 pt-3">
-                    {lang === 'ml' ? f.aMl : lang === 'ar' ? f.aAr : f.aEn}
+        {settings.programmeSectionVisible !== false && programme.length > 0 && (
+          <div>
+            <AnimatedSectionHeader
+              eyebrow="EVENT SCHEDULE"
+              title={lang === 'ml' ? 'സെമിനാർ കാര്യപരിപാടി' : 'Seminar Programme'}
+            />
+            <div className="space-y-3 max-w-4xl mx-auto">
+              {programme.map((item, i) => (
+                <ScrollReveal key={item.id} delay={i * 80}>
+                  <div className="p-5 rounded-2xl bg-[#101512] border border-[#26342C] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="text-xs font-mono font-bold text-[#E7E52C]">{item.time}</div>
+                      <div className="font-heading-ml font-bold text-sm sm:text-base text-[#F5F5F0]">
+                        {lang === 'ml' ? item.titleMl : lang === 'ar' ? item.titleAr : item.titleEn}
+                      </div>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-[#080A09] border border-[#26342C] text-xs text-[#00A85A] font-semibold shrink-0">
+                      {item.venue}
+                    </span>
                   </div>
-                )}
-              </div>
-            ))}
+                </ScrollReveal>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+
+        {(settings.announcementsSectionVisible !== false || settings.faqsSectionVisible !== false) &&
+          (announcements.length > 0 || faqs.length > 0) && (
+            <div className="grid lg:grid-cols-2 gap-8">
+              {settings.announcementsSectionVisible !== false && announcements.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="font-heading-ml text-xl font-extrabold text-[#E7E52C]">
+                    {lang === 'ml' ? 'അറിയിപ്പുകൾ' : 'Latest Announcements'}
+                  </h3>
+                  {announcements.map((ann) => (
+                    <div
+                      key={ann.id}
+                      className="p-5 rounded-2xl bg-[#101512] border border-[#26342C] space-y-2"
+                    >
+                      <div className="text-[11px] font-mono text-[#00A85A]">{ann.date}</div>
+                      <div className="font-bold text-sm text-[#F5F5F0]">
+                        {lang === 'ml' ? ann.titleMl : lang === 'ar' ? ann.titleAr : ann.titleEn}
+                      </div>
+                      <p className="text-xs text-[#A7ADA8] leading-relaxed">
+                        {lang === 'ml' ? ann.bodyMl : lang === 'ar' ? ann.bodyAr : ann.bodyEn}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {settings.faqsSectionVisible !== false && faqs.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="font-heading-ml text-xl font-extrabold text-[#E7E52C]">
+                    {lang === 'ml' ? 'പതിവ് ചോദ്യങ്ങൾ' : 'Frequently Asked Questions'}
+                  </h3>
+                  {faqs.map((f, idx) => (
+                    <div
+                      key={f.id}
+                      className="rounded-2xl bg-[#101512] border border-[#26342C] overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaqIdx(openFaqIdx === idx ? -1 : idx)}
+                        className="w-full p-4 text-left flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#F5F5F0]"
+                      >
+                        <span>{lang === 'ml' ? f.qMl : lang === 'ar' ? f.qAr : f.qEn}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#00A85A] transition-transform ${
+                            openFaqIdx === idx ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                      {openFaqIdx === idx && (
+                        <div className="px-4 pb-4 text-xs text-[#A7ADA8] leading-relaxed border-t border-[#26342C]/60 pt-3">
+                          {lang === 'ml' ? f.aMl : lang === 'ar' ? f.aAr : f.aEn}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
         {/* ==================================================================
             7. APPROVED PAPER PRESENTERS SHOWCASE
@@ -5195,8 +5252,9 @@ function AdminControlCenter({
                         type="button"
                         onClick={async () => {
                           setSpeakers(speakers.filter((item) => item.id !== sp.id));
+                          await setSettings({ ...settings, speakersSynced: true });
                           await removeDoc('speakers', sp.id);
-                          showToast('Speaker deleted');
+                          showToast('Speaker deleted permanently');
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
                       >
@@ -5207,6 +5265,7 @@ function AdminControlCenter({
                 ))}
               </div>
 
+              {/* 3. Programme Sessions Edit / Add / Delete */}
               <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-heading-ml text-sm font-bold text-[#E7E52C]">
@@ -5224,6 +5283,7 @@ function AdminControlCenter({
                         venue: 'Main Auditorium'
                       };
                       setProgramme([...programme, newPrg]);
+                      await setSettings({ ...settings, programmeSynced: true });
                       await syncDoc('programme', newPrg.id, newPrg);
                       showToast('New programme session saved!');
                     }}
@@ -5286,8 +5346,9 @@ function AdminControlCenter({
                         type="button"
                         onClick={async () => {
                           setProgramme(programme.filter((item) => item.id !== pr.id));
+                          await setSettings({ ...settings, programmeSynced: true });
                           await removeDoc('programme', pr.id);
-                          showToast('Session deleted');
+                          showToast('Session deleted permanently');
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
                       >
@@ -5298,6 +5359,7 @@ function AdminControlCenter({
                 ))}
               </div>
 
+              {/* 4. Announcements Edit / Add / Delete */}
               <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-heading-ml text-sm font-bold text-[#00A85A]">
@@ -5317,6 +5379,7 @@ function AdminControlCenter({
                         bodyAr: 'تفاصيل الإعلان...'
                       };
                       setAnnouncements([newAnn, ...announcements]);
+                      await setSettings({ ...settings, announcementsSynced: true });
                       await syncDoc('announcements', newAnn.id, newAnn);
                       showToast('Announcement saved!');
                     }}
@@ -5374,8 +5437,9 @@ function AdminControlCenter({
                           type="button"
                           onClick={async () => {
                             setAnnouncements(announcements.filter((item) => item.id !== ann.id));
+                            await setSettings({ ...settings, announcementsSynced: true });
                             await removeDoc('announcements', ann.id);
-                            showToast('Announcement deleted');
+                            showToast('Announcement deleted permanently');
                           }}
                           className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
                         >
@@ -5400,6 +5464,7 @@ function AdminControlCenter({
                 ))}
               </div>
 
+              {/* 5. FAQs Edit / Add / Delete */}
               <div className="p-6 rounded-3xl bg-[#101512] border border-[#26342C] space-y-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-heading-ml text-sm font-bold text-[#E7E52C]">
@@ -5418,6 +5483,7 @@ function AdminControlCenter({
                         aAr: 'الإجابة...'
                       };
                       setFaqs([...faqs, newFaq]);
+                      await setSettings({ ...settings, faqsSynced: true });
                       await syncDoc('faqs', newFaq.id, newFaq);
                       showToast('FAQ item saved!');
                     }}
@@ -5447,8 +5513,9 @@ function AdminControlCenter({
                         type="button"
                         onClick={async () => {
                           setFaqs(faqs.filter((item) => item.id !== fq.id));
+                          await setSettings({ ...settings, faqsSynced: true });
                           await removeDoc('faqs', fq.id);
-                          showToast('FAQ deleted');
+                          showToast('FAQ deleted permanently');
                         }}
                         className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 font-bold"
                       >
@@ -5976,6 +6043,7 @@ function AdminControlCenter({
                         setCertificates([]);
                         setSelectedAbstractDrawer(null);
                         setConfirmResetAllDemo(false);
+                        await setSettings({ ...settings, dataWiped: true });
                         await Promise.all([
                           ...regIds.map((id) => removeDoc('registrations', id)),
                           ...absIds.map((id) => removeDoc('abstracts', id)),
@@ -6018,6 +6086,7 @@ function AdminControlCenter({
                           const ids = participants.map((p) => p.regId);
                           setParticipants([]);
                           setConfirmClearAllRegs(false);
+                          await setSettings({ ...settings, dataWiped: true });
                           await Promise.all(ids.map((id) => removeDoc('registrations', id)));
                           showToast('All registrations cleared!');
                         }}
@@ -6056,6 +6125,7 @@ function AdminControlCenter({
                           setAbstracts([]);
                           setSelectedAbstractDrawer(null);
                           setConfirmClearAllAbs(false);
+                          await setSettings({ ...settings, dataWiped: true });
                           await Promise.all(ids.map((id) => removeDoc('abstracts', id)));
                           showToast('All abstracts cleared!');
                         }}
@@ -6093,6 +6163,7 @@ function AdminControlCenter({
                           const ids = topicSelections.map((s) => s.selectionId);
                           setTopicSelections([]);
                           setConfirmClearAllTopics(false);
+                          await setSettings({ ...settings, dataWiped: true });
                           await Promise.all(ids.map((id) => removeDoc('topicSelections', id)));
                           showToast('All topic selections cleared!');
                         }}
@@ -6143,6 +6214,7 @@ function AdminControlCenter({
                           type="button"
                           onClick={async () => {
                             setParticipants((prev) => prev.filter((item) => item.regId !== p.regId));
+                            await setSettings({ ...settings, dataWiped: true });
                             await removeDoc('registrations', p.regId);
                             showToast(`Removed registration ${p.regId}`);
                           }}
@@ -6182,6 +6254,7 @@ function AdminControlCenter({
                             setAbstracts((prev) =>
                               prev.filter((item) => item.abstractId !== abs.abstractId)
                             );
+                            await setSettings({ ...settings, dataWiped: true });
                             await removeDoc('abstracts', abs.abstractId);
                             showToast(`Removed abstract ${abs.abstractId}`);
                           }}
@@ -6221,6 +6294,7 @@ function AdminControlCenter({
                             setTopicSelections((prev) =>
                               prev.filter((item) => item.selectionId !== sel.selectionId)
                             );
+                            await setSettings({ ...settings, dataWiped: true });
                             await removeDoc('topicSelections', sel.selectionId);
                             showToast(`Removed topic selection ${sel.selectionId}`);
                           }}
